@@ -1,0 +1,82 @@
+package com.connect.myapp.domain.Subject.service;
+
+import com.connect.myapp.domain.Subject.Repository.SubjectRepository;
+import com.connect.myapp.domain.Subject.Repository.UserSubjectRepository;
+import com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject;
+import com.connect.myapp.domain.Subject.entity.CurrentSubject.UserSubject;
+import com.connect.myapp.domain.Subject.entity.enums.AllSubject;
+import com.connect.myapp.domain.Users.entity.User;
+import com.connect.myapp.domain.Users.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@Transactional
+public class SubjectService {
+
+    private final SubjectRepository subjectRepository;
+    private final UserSubjectRepository userSubjectRepository;
+    private final UserRepository userRepository;
+
+    @Autowired
+    public SubjectService(SubjectRepository subjectRepository, 
+                          UserSubjectRepository userSubjectRepository, 
+                          UserRepository userRepository) {
+        this.subjectRepository = subjectRepository;
+        this.userSubjectRepository = userSubjectRepository;
+        this.userRepository = userRepository;
+    }
+
+    /**
+     * Get all available subjects.
+     */
+    public List<Subject> getAllSubjects() {
+        return subjectRepository.findAll();
+    }
+
+    /**
+     * Assign a subject to a user by the AllSubject enum.
+     */
+    public UserSubject enrollUserInSubject(UUID userId, AllSubject subjectName) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Subject subject = subjectRepository.findByName(subjectName)
+                .orElseThrow(() -> new RuntimeException("Subject not found: " + subjectName));
+
+        UserSubject userSubject = UserSubject.builder()
+                .user(user)
+                .subject(subject)
+                .build();
+
+        return userSubjectRepository.save(userSubject);
+    }
+
+    /**
+     * Get all subjects enrolled by a user.
+     */
+    public List<UserSubject> getUserSubjects(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return userSubjectRepository.findByUser(user);
+    }
+
+    /**
+     * Seed the database with all subjects from the AllSubject enum.
+     * This is useful for initial setup.
+     */
+    public void seedSubjects() {
+        for (AllSubject subjectEnum : AllSubject.values()) {
+            if (subjectRepository.findByName(subjectEnum).isEmpty()) {
+                Subject subject = Subject.builder()
+                        .name(subjectEnum)
+                        .build();
+                subjectRepository.save(subject);
+            }
+        }
+    }
+}

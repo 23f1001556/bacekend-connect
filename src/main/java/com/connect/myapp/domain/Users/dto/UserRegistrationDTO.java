@@ -1,9 +1,15 @@
 package com.connect.myapp.domain.Users.dto;
 
 import com.connect.myapp.domain.Users.entity.enums.AcademicLevel;
+import lombok.*;
 
 import java.util.Set;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class UserRegistrationDTO {
     private String email;
     private String firstName;

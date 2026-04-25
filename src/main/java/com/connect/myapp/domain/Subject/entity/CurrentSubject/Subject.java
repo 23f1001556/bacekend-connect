@@ -1,4 +1,6 @@
 package com.connect.myapp.domain.Subject.entity.CurrentSubject;
+
+import com.connect.myapp.domain.Subject.entity.enums.AllSubject;
 import lombok.*;
 import jakarta.persistence.*;
 
@@ -7,12 +9,14 @@ import jakarta.persistence.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class Subject {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String subjectCode;
-    private String subjectName;
+    @Enumerated(EnumType.STRING)
+    @Column(unique = true, nullable = false)
+    private AllSubject name;
 }
