@@ -1,5 +1,8 @@
 package com.connect.myapp.domain.Users.mapper;
 
+import com.connect.myapp.domain.Subject.dto.SubjectDTO;
+import com.connect.myapp.domain.Users.dto.SocialLinkDTO;
+import com.connect.myapp.domain.Skills.dto.UserSkillDTO;
 import com.connect.myapp.domain.Users.dto.UserPortfolioDTO;
 import com.connect.myapp.domain.Users.entity.User;
 import org.springframework.stereotype.Component;
@@ -24,6 +27,22 @@ public class UserMapper {
                 .isProfessional(user.isProfessional())
                 .state(user.getState())
                 .currentCompany(user.getCurrentCompany())
+                .currentSubjects(user.getSubjects().stream()
+                        .map(us -> new SubjectDTO(
+                                us.getSubject().getName().name(),
+                                us.getSubject().getName().name() // For now using enum name as subject name
+                        ))
+                        .collect(Collectors.toSet()))
+                .socialLinks(user.getSocialLinks().stream()
+                        .map(sl -> SocialLinkDTO.builder()
+                                .platform(sl.getPlatform().name())
+                                .url(sl.getUrl())
+                                .label(sl.getLabel())
+                                .build())
+                        .collect(Collectors.toList()))
+                .skills(user.getSkills().stream()
+                        .map(sk -> new UserSkillDTO(sk.getSkill().getName()))
+                        .collect(Collectors.toList()))
                 .build();
     }
 }
