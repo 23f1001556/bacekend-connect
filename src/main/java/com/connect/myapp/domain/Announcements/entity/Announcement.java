@@ -4,16 +4,25 @@ import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementStatus;
 import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType;
 import com.connect.myapp.domain.Users.entity.User;
 import jakarta.persistence.*;
+import lombok.*;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "announcements")
+@EntityListeners(AuditingEntityListener.class)
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Announcement {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -25,11 +34,18 @@ public class Announcement {
     @Column(columnDefinition = "TEXT")
     private String content;
 
+    private String imageUrl;
+
+    private String externalLink;
+
     @Enumerated(EnumType.STRING)
     private AnnouncementType type;
 
     @Enumerated(EnumType.STRING)
-    private AnnouncementStatus status;
+    @Builder.Default
+    private AnnouncementStatus status = AnnouncementStatus.ACTIVE;
 
+    @CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }

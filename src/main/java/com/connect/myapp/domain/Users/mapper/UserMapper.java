@@ -35,6 +35,7 @@ public class UserMapper {
                         .collect(Collectors.toSet()))
                 .socialLinks(user.getSocialLinks().stream()
                         .map(sl -> SocialLinkDTO.builder()
+                                .id(sl.getId())
                                 .platform(sl.getPlatform().name())
                                 .url(sl.getUrl())
                                 .label(sl.getLabel())

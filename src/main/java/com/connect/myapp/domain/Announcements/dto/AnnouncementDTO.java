@@ -1,0 +1,25 @@
+package com.connect.myapp.domain.Announcements.dto;
+
+import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementStatus;
+import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType;
+import lombok.*;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class AnnouncementDTO {
+    private UUID id;
+    private String authorName;
+    private String title;
+    private String content;
+    private String imageUrl;
+    private String externalLink;
+    private AnnouncementType type;
+    private AnnouncementStatus status;
+    private LocalDateTime createdAt;
+}

@@ -1,0 +1,64 @@
+package com.connect.myapp.domain.Subject.controller;
+
+import com.connect.myapp.domain.Subject.dto.SubjectResourceDTO;
+import com.connect.myapp.domain.Subject.entity.enums.AllSubject;
+import com.connect.myapp.domain.Subject.service.SubjectResourceService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/subjects/resources")
+public class SubjectResourceController {
+
+    private final SubjectResourceService resourceService;
+
+    @Autowired
+    public SubjectResourceController(SubjectResourceService resourceService) {
+        this.resourceService = resourceService;
+    }
+
+    /**
+     * Add a helpful resource to a subject.
+     */
+    @PostMapping("/{subject}")
+    public ResponseEntity<SubjectResourceDTO> addResource(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable AllSubject subject,
+            @RequestBody SubjectResourceDTO dto) {
+        return ResponseEntity.ok(resourceService.createResource(userId, subject, dto));
+    }
+
+    /**
+     * Get all resources for a specific subject.
+     */
+    @GetMapping("/{subject}")
+    public ResponseEntity<List<SubjectResourceDTO>> getResources(@PathVariable AllSubject subject) {
+        return ResponseEntity.ok(resourceService.getResourcesBySubject(subject));
+    }
+
+    /**
+     * Upvote a resource.
+     */
+    @PostMapping("/{resourceId}/upvote")
+    public ResponseEntity<Void> upvote(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable Long resourceId) {
+        resourceService.vote(userId, resourceId, 1);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Downvote a resource.
+     */
+    @PostMapping("/{resourceId}/downvote")
+    public ResponseEntity<Void> downvote(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable Long resourceId) {
+        resourceService.vote(userId, resourceId, -1);
+        return ResponseEntity.ok().build();
+    }
+}

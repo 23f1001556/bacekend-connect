@@ -9,6 +9,7 @@ import lombok.*;
 @Builder
 public class SocialLinkDTO {
 
+    private Long id;
     private String platform;
     private String url;
     private String label;
