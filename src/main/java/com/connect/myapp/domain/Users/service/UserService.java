@@ -31,7 +31,18 @@ public class UserService {
      */
     public User registerUser(UserRegistrationDTO registrationDTO) {
         String email = registrationDTO.getEmail();
-        String collegeId = email.split("@")[0];
+        
+        // Determine role and validate domain
+        UserRole assignedRole;
+        if ("sidhantsksk@gmail.com".equalsIgnoreCase(email)) {
+            assignedRole = UserRole.ADMIN;
+        } else if (email.endsWith("@ds.study.iitm.ac.in")) {
+            assignedRole = UserRole.NORMAL_USER;
+        } else {
+            throw new RuntimeException("Access Denied: Only organization-specific emails are allowed.");
+        }
+
+        String collegeId = email.split("@")[0]; // Extract part before @
 
         User user = User.builder()
                 .email(email)
@@ -43,10 +54,10 @@ public class UserService {
                 .authProvider(registrationDTO.getAuthProvider())
                 .academicLevel(registrationDTO.getAcademicLevel())
                 .state(registrationDTO.getState())
-                .role(UserRole.NORMAL_USER)
+                .role(assignedRole)
                 .status(UserStatus.ACTIVE)
                 .build();
-
+        
         return userRepository.save(user);
     }
 
