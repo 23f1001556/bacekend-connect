@@ -36,6 +36,9 @@ public class User {
     @Column(name = "provider_id")
     private String providerId; // Google user ID
 
+    @Column(name = "username", nullable = false, unique = true)  // Ensure username is unique
+    private String username;
+
     @Column(name = "email", unique = true, updatable = false, nullable = false)
     private String email;
 

@@ -1,0 +1,20 @@
+package com.connect.myapp.domain.Users.dto;
+
+import com.connect.myapp.domain.Users.entity.enums.AcademicLevel;
+
+import java.util.Set;
+
+public class UserRegistrationDTO {
+    private String email;
+    private String firstName;
+    private String lastName;
+
+    private String providerId; // The unique ID from Google
+    private String authProvider;
+
+    // Essential fields for the first-time setup
+
+    private AcademicLevel academicLevel;
+    private String state;
+    private Set<String> currentSubjects;
+}
