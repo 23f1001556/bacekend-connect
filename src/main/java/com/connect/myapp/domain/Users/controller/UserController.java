@@ -93,4 +93,48 @@ public class UserController {
                 .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
                 .orElse(ResponseEntity.notFound().build());
     }
+    @PostMapping("/save-profile")
+    public void saveProfile(
+            @RequestParam String academic_level,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
+            jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        
+        if (principal == null) {
+            response.sendRedirect("http://localhost:3000/");
+            return;
+        }
+
+        String email = principal.getAttribute("email");
+        String firstName = principal.getAttribute("given_name");
+        String lastName = principal.getAttribute("family_name");
+        String providerId = principal.getAttribute("sub");
+
+        java.util.Optional<User> userOpt = userService.getUserByEmail(email);
+        if (userOpt.isEmpty()) {
+            try {
+                com.connect.myapp.domain.Users.entity.enums.AcademicLevel level = 
+                    com.connect.myapp.domain.Users.entity.enums.AcademicLevel.valueOf(academic_level.toUpperCase());
+                
+                UserRegistrationDTO regDto = UserRegistrationDTO.builder()
+                        .email(email)
+                        .firstName(firstName)
+                        .lastName(lastName)
+                        .providerId(providerId)
+                        .authProvider("GOOGLE")
+                        .academicLevel(level)
+                        .build();
+                userService.registerUser(regDto);
+            } catch (IllegalArgumentException e) {
+                // Invalid academic level provided
+                response.sendRedirect("http://localhost:3000/onboarding?error=invalid_academic_level");
+                return;
+            } catch (RuntimeException e) {
+                // Domain validation failed or other runtime error
+                response.sendRedirect("http://localhost:3000/?error=registration_failed");
+                return;
+            }
+        }
+        
+        response.sendRedirect("http://localhost:3000/dashboard");
+    }
 }

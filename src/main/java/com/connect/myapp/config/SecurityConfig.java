@@ -39,9 +39,7 @@ public class SecurityConfig {
                 }))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/login", "/error", "/h2-console/**").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .anyRequest().permitAll())
                 .oauth2Login(oauth2 -> oauth2
                         .successHandler(oauth2AuthenticationSuccessHandler()))
                 .logout(logout -> logout.logoutSuccessUrl("/").permitAll())
@@ -62,24 +60,8 @@ public class SecurityConfig {
             Optional<User> existingUser = userRepository.findByEmail(email);
 
             if (existingUser.isEmpty()) {
-                // First time login - Register the user
-                try {
-                    UserRegistrationDTO regDto = UserRegistrationDTO.builder()
-                            .email(email)
-                            .firstName(firstName)
-                            .lastName(lastName)
-                            .providerId(providerId)
-                            .authProvider("GOOGLE")
-                            .build();
-
-                    userService.registerUser(regDto);
-                    // Redirect to onboarding on frontend
-                    response.sendRedirect("http://localhost:3000/onboarding");
-                } catch (RuntimeException e) {
-                    // Domain validation failed
-                    response.sendRedirect("http://localhost:3000/auth?error=invalid_domain");
-                    return;
-                }
+                // First time login - Do not register immediately, redirect to onboarding to collect required fields
+                response.sendRedirect("http://localhost:3000/onboarding");
             } else {
                 // Existing user - Redirect to dashboard
                 response.sendRedirect("http://localhost:3000/dashboard");
