@@ -108,6 +108,7 @@ public class UserController {
         String firstName = principal.getAttribute("given_name");
         String lastName = principal.getAttribute("family_name");
         String providerId = principal.getAttribute("sub");
+        String picture = principal.getAttribute("picture");
 
         java.util.Optional<User> userOpt = userService.getUserByEmail(email);
         if (userOpt.isEmpty()) {
@@ -122,6 +123,7 @@ public class UserController {
                         .providerId(providerId)
                         .authProvider("GOOGLE")
                         .academicLevel(level)
+                        .profilePicUrl(picture)
                         .build();
                 userService.registerUser(regDto);
             } catch (IllegalArgumentException e) {

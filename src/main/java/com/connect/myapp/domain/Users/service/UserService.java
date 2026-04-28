@@ -54,6 +54,7 @@ public class UserService {
                 .authProvider(registrationDTO.getAuthProvider())
                 .academicLevel(registrationDTO.getAcademicLevel())
                 .state(registrationDTO.getState())
+                .profilePicUrl(registrationDTO.getProfilePicUrl())
                 .role(assignedRole)
                 .status(UserStatus.ACTIVE)
                 .build();

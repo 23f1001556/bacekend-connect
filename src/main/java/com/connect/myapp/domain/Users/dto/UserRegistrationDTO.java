@@ -23,4 +23,5 @@ public class UserRegistrationDTO {
     private AcademicLevel academicLevel;
     private String state;
     private Set<String> currentSubjects;
+    private String profilePicUrl;
 }
