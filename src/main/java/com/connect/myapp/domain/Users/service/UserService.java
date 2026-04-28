@@ -31,7 +31,7 @@ public class UserService {
      */
     public User registerUser(UserRegistrationDTO registrationDTO) {
         String email = registrationDTO.getEmail();
-        
+
         // Determine role and validate domain
         UserRole assignedRole;
         if ("sidhantsksk@gmail.com".equalsIgnoreCase(email)) {
@@ -57,7 +57,7 @@ public class UserService {
                 .role(assignedRole)
                 .status(UserStatus.ACTIVE)
                 .build();
-        
+
         return userRepository.save(user);
     }
 
@@ -72,6 +72,10 @@ public class UserService {
 
     public Optional<User> getUserByUsername(String username) {
         return userRepository.findByUsername(username);
+    }
+
+    public Optional<User> getUserByEmail(String email) {
+        return userRepository.findByEmail(email);
     }
 
     public User updateProfile(UUID userId, UserPortfolioDTO updateDTO) {

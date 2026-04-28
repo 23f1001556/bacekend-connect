@@ -29,25 +29,23 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .cors(cors -> cors.configurationSource(request -> {
-                var config = new org.springframework.web.cors.CorsConfiguration();
-                config.setAllowedOrigins(java.util.List.of("http://localhost:3000"));
-                config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-                config.setAllowedHeaders(java.util.List.of("*"));
-                config.setAllowCredentials(true);
-                return config;
-            }))
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/error", "/h2-console/**").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .anyRequest().authenticated()
-            )
-            .oauth2Login(oauth2 -> oauth2
-                .successHandler(oauth2AuthenticationSuccessHandler())
-            )
-            .logout(logout -> logout.logoutSuccessUrl("/").permitAll())
-            .headers(headers -> headers.frameOptions(frame -> frame.disable())); // For H2 Console
+                .cors(cors -> cors.configurationSource(request -> {
+                    var config = new org.springframework.web.cors.CorsConfiguration();
+                    config.setAllowedOrigins(java.util.List.of("http://localhost:3000"));
+                    config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                    config.setAllowedHeaders(java.util.List.of("*"));
+                    config.setAllowCredentials(true);
+                    return config;
+                }))
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/login", "/error", "/h2-console/**").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated())
+                .oauth2Login(oauth2 -> oauth2
+                        .successHandler(oauth2AuthenticationSuccessHandler()))
+                .logout(logout -> logout.logoutSuccessUrl("/").permitAll())
+                .headers(headers -> headers.frameOptions(frame -> frame.disable())); // For H2 Console
 
         return http.build();
     }
@@ -73,16 +71,19 @@ public class SecurityConfig {
                             .providerId(providerId)
                             .authProvider("GOOGLE")
                             .build();
-                    
+
                     userService.registerUser(regDto);
+                    // Redirect to onboarding on frontend
+                    response.sendRedirect("http://localhost:3000/onboarding");
                 } catch (RuntimeException e) {
                     // Domain validation failed
-                    response.sendRedirect("/login?error=invalid_domain");
+                    response.sendRedirect("http://localhost:3000/auth?error=invalid_domain");
                     return;
                 }
+            } else {
+                // Existing user - Redirect to dashboard
+                response.sendRedirect("http://localhost:3000/dashboard");
             }
-
-            response.sendRedirect("/api/users/profile/" + email.split("@")[0]);
         };
     }
 }

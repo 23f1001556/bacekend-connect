@@ -81,11 +81,16 @@ public class UserController {
     }
 
     /**
-     * Delete own account.
+     * Get currently logged in user.
      */
-    @DeleteMapping("/profile")
-    public ResponseEntity<Void> deleteAccount(@RequestHeader("X-User-Id") UUID userId) {
-        userService.deleteOwnAccount(userId);
-        return ResponseEntity.noContent().build();
+    @GetMapping("/me")
+    public ResponseEntity<UserPortfolioDTO> getMe(@org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String email = principal.getAttribute("email");
+        return userService.getUserByEmail(email)
+                .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
+                .orElse(ResponseEntity.notFound().build());
     }
 }
