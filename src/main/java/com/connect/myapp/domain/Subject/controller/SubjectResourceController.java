@@ -71,5 +71,14 @@ public class SubjectResourceController {
         resourceService.vote(userId, resourceId, -1);
         return ResponseEntity.ok().build();
     }
+
+    /** Pin or unpin a resource (Admin/Moderator only). */
+    @PostMapping("/{resourceId}/pin")
+    public ResponseEntity<Void> togglePin(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable Long resourceId) {
+        resourceService.togglePin(userId, resourceId);
+        return ResponseEntity.ok().build();
+    }
 }
 

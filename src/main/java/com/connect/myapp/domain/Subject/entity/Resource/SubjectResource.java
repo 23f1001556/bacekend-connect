@@ -45,6 +45,10 @@ public class SubjectResource {
     @Builder.Default
     private Integer downvotes = 0;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private boolean pinned = false;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

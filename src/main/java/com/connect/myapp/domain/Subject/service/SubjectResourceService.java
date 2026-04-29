@@ -149,6 +149,21 @@ public class SubjectResourceService {
         resourceRepository.save(resource);
     }
 
+    public void togglePin(UUID requesterId, Long resourceId) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (requester.getRole() != UserRole.ADMIN && requester.getRole() != UserRole.MODERATOR) {
+            throw new RuntimeException("Access denied: only Admin or Moderator can pin resources");
+        }
+
+        SubjectResource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() -> new RuntimeException("Resource not found"));
+
+        resource.setPinned(!resource.isPinned());
+        resourceRepository.save(resource);
+    }
+
     private SubjectResourceDTO mapToDTO(SubjectResource resource) {
         return SubjectResourceDTO.builder()
                 .id(resource.getId())
@@ -158,6 +173,7 @@ public class SubjectResourceService {
                 .authorId(resource.getAuthor().getId())
                 .upvotes(resource.getUpvotes())
                 .downvotes(resource.getDownvotes())
+                .pinned(resource.isPinned())
                 .createdAt(resource.getCreatedAt())
                 .build();
     }

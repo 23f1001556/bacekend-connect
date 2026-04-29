@@ -18,5 +18,6 @@ public class SubjectResourceDTO {
     private UUID authorId;
     private Integer upvotes;
     private Integer downvotes;
+    private boolean pinned;
     private LocalDateTime createdAt;
 }
