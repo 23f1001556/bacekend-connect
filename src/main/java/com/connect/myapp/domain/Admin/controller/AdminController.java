@@ -49,12 +49,10 @@ public class AdminController {
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
-        return ResponseEntity.ok(adminService.getAllUsers(adminId).stream()
-                .map(adminDto -> {
-                    // Convert UserAdminDTO to UserPortfolioDTO for frontend consistency
-                    return userMapper.toPortfolioDTO(adminService.getUserById(adminDto.getId()));
-                })
-                .collect(Collectors.toList()));
+        List<UserPortfolioDTO> portfolios = adminService.getAllUsers(adminId).stream()
+                .map(adminDto -> userMapper.toPortfolioDTO(adminService.getUserById(adminDto.getId())))
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(portfolios);
     }
 
     /**

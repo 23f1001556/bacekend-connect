@@ -9,6 +9,7 @@ import com.connect.myapp.domain.Subject.entity.Resource.ResourceVote;
 import com.connect.myapp.domain.Subject.entity.Resource.SubjectResource;
 import com.connect.myapp.domain.Subject.entity.enums.AllSubject;
 import com.connect.myapp.domain.Users.entity.User;
+import com.connect.myapp.domain.Users.entity.enums.UserRole;
 import com.connect.myapp.domain.Users.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,43 @@ public class SubjectResourceService {
         return mapToDTO(saved);
     }
 
+    public SubjectResourceDTO updateResource(UUID requesterId, Long resourceId, SubjectResourceDTO dto) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        SubjectResource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() -> new RuntimeException("Resource not found"));
+
+        boolean isOwner = resource.getAuthor().getId().equals(requesterId);
+        boolean isPrivileged = requester.getRole() == UserRole.ADMIN || requester.getRole() == UserRole.MODERATOR;
+
+        if (!isOwner && !isPrivileged) {
+            throw new RuntimeException("Access denied: not the owner or a privileged user");
+        }
+
+        if (dto.getTitle() != null) resource.setTitle(dto.getTitle());
+        if (dto.getUrl() != null) resource.setUrl(dto.getUrl());
+
+        return mapToDTO(resourceRepository.save(resource));
+    }
+
+    public void deleteResource(UUID requesterId, Long resourceId) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        SubjectResource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() -> new RuntimeException("Resource not found"));
+
+        boolean isOwner = resource.getAuthor().getId().equals(requesterId);
+        boolean isPrivileged = requester.getRole() == UserRole.ADMIN || requester.getRole() == UserRole.MODERATOR;
+
+        if (!isOwner && !isPrivileged) {
+            throw new RuntimeException("Access denied: not the owner or a privileged user");
+        }
+
+        resourceRepository.deleteById(resourceId);
+    }
+
     public List<SubjectResourceDTO> getResourcesBySubject(AllSubject subjectName) {
         Subject subject = subjectRepository.findByName(subjectName)
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
@@ -82,12 +120,10 @@ public class SubjectResourceService {
         if (existingVote.isPresent()) {
             ResourceVote vote = existingVote.get();
             if (vote.getVoteValue() == voteValue) {
-                // Remove vote if same value clicked again (toggle)
                 if (voteValue == 1) resource.setUpvotes(resource.getUpvotes() - 1);
                 else resource.setDownvotes(resource.getDownvotes() - 1);
                 voteRepository.delete(vote);
             } else {
-                // Change vote (e.g. from up to down)
                 if (voteValue == 1) {
                     resource.setUpvotes(resource.getUpvotes() + 1);
                     resource.setDownvotes(resource.getDownvotes() - 1);
@@ -99,16 +135,15 @@ public class SubjectResourceService {
                 voteRepository.save(vote);
             }
         } else {
-            // New vote
             ResourceVote vote = ResourceVote.builder()
                     .user(user)
                     .resource(resource)
                     .voteValue(voteValue)
                     .build();
-            
+
             if (voteValue == 1) resource.setUpvotes(resource.getUpvotes() + 1);
             else resource.setDownvotes(resource.getDownvotes() + 1);
-            
+
             voteRepository.save(vote);
         }
         resourceRepository.save(resource);
@@ -120,6 +155,7 @@ public class SubjectResourceService {
                 .title(resource.getTitle())
                 .url(resource.getUrl())
                 .authorName(resource.getAuthor().getFirstName() + " " + resource.getAuthor().getLastName())
+                .authorId(resource.getAuthor().getId())
                 .upvotes(resource.getUpvotes())
                 .downvotes(resource.getDownvotes())
                 .createdAt(resource.getCreatedAt())

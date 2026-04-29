@@ -3,6 +3,7 @@ package com.connect.myapp.domain.Subject.dto;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -14,6 +15,7 @@ public class SubjectResourceDTO {
     private String title;
     private String url;
     private String authorName;
+    private UUID authorId;
     private Integer upvotes;
     private Integer downvotes;
     private LocalDateTime createdAt;

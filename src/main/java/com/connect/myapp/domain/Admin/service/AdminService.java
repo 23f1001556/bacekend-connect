@@ -31,11 +31,11 @@ public class AdminService {
     private final AnnouncementRepository announcementRepository;
 
     @Autowired
-    public AdminService(UserRepository userRepository, 
-                        com.connect.myapp.domain.Subject.Repository.SubjectRepository subjectRepository,
-                        com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
-                        com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository,
-                        AnnouncementRepository announcementRepository) {
+    public AdminService(UserRepository userRepository,
+            com.connect.myapp.domain.Subject.Repository.SubjectRepository subjectRepository,
+            com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
+            com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository,
+            AnnouncementRepository announcementRepository) {
         this.userRepository = userRepository;
         this.subjectRepository = subjectRepository;
         this.socialLinkRepository = socialLinkRepository;
@@ -123,8 +123,8 @@ public class AdminService {
     public void addMasterSubject(UUID adminId, com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectEnum) {
         validateAdmin(adminId);
         if (subjectRepository.findByName(subjectEnum).isEmpty()) {
-            com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = 
-                com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject.builder()
+            com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject
+                    .builder()
                     .name(subjectEnum)
                     .build();
             subjectRepository.save(subject);
@@ -160,12 +160,12 @@ public class AdminService {
 
     public Map<String, Object> getSystemStats(UUID adminId) {
         validateAdmin(adminId);
-        
+
         List<User> allUsers = userRepository.findAll();
         Map<String, Object> stats = new HashMap<>();
-        
+
         stats.put("totalUsers", allUsers.size());
-        
+
         // Count by Academic Level
         Map<String, Long> levelStats = allUsers.stream()
                 .filter(u -> u.getAcademicLevel() != null)
@@ -186,18 +186,12 @@ public class AdminService {
         return stats;
     }
 
-    public void updateUserStatus(UUID adminId, UUID targetUserId, UserStatus status) {
-        validateAdmin(adminId);
-        User target = userRepository.findById(targetUserId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        target.setStatus(status);
-        userRepository.save(target);
-    }
+
 
     public Announcement createAnnouncementAsAdmin(UUID adminId, AnnouncementDTO dto) {
         validateAdmin(adminId);
         User admin = userRepository.findById(adminId).get();
-        
+
         Announcement announcement = Announcement.builder()
                 .author(admin)
                 .title(dto.getTitle())
@@ -207,19 +201,8 @@ public class AdminService {
                 .type(dto.getType())
                 .status(AnnouncementStatus.ACTIVE)
                 .build();
-        
+
         return announcementRepository.save(announcement);
-    }
-
-    public UUID getAdminIdByEmail(String email) {
-        return userRepository.findByEmail(email)
-                .filter(u -> u.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN)
-                .map(com.connect.myapp.domain.Users.entity.User::getId)
-                .orElse(null);
-    }
-
-    public com.connect.myapp.domain.Users.entity.User getUserById(UUID id) {
-        return userRepository.findById(id).orElse(null);
     }
 
     private void validateAdminOrModerator(UUID userId) {

@@ -21,9 +21,7 @@ public class SubjectResourceController {
         this.resourceService = resourceService;
     }
 
-    /**
-     * Add a helpful resource to a subject.
-     */
+    /** Add a helpful resource to a subject. */
     @PostMapping("/{subject}")
     public ResponseEntity<SubjectResourceDTO> addResource(
             @RequestHeader("X-User-Id") UUID userId,
@@ -32,17 +30,31 @@ public class SubjectResourceController {
         return ResponseEntity.ok(resourceService.createResource(userId, subject, dto));
     }
 
-    /**
-     * Get all resources for a specific subject.
-     */
+    /** Get all resources for a specific subject. */
     @GetMapping("/{subject}")
     public ResponseEntity<List<SubjectResourceDTO>> getResources(@PathVariable AllSubject subject) {
         return ResponseEntity.ok(resourceService.getResourcesBySubject(subject));
     }
 
-    /**
-     * Upvote a resource.
-     */
+    /** Update a resource (owner or admin/moderator only). */
+    @PutMapping("/{resourceId}")
+    public ResponseEntity<SubjectResourceDTO> updateResource(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable Long resourceId,
+            @RequestBody SubjectResourceDTO dto) {
+        return ResponseEntity.ok(resourceService.updateResource(userId, resourceId, dto));
+    }
+
+    /** Delete a resource (owner or admin/moderator only). */
+    @DeleteMapping("/{resourceId}")
+    public ResponseEntity<Void> deleteResource(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable Long resourceId) {
+        resourceService.deleteResource(userId, resourceId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Upvote a resource. */
     @PostMapping("/{resourceId}/upvote")
     public ResponseEntity<Void> upvote(
             @RequestHeader("X-User-Id") UUID userId,
@@ -51,9 +63,7 @@ public class SubjectResourceController {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Downvote a resource.
-     */
+    /** Downvote a resource. */
     @PostMapping("/{resourceId}/downvote")
     public ResponseEntity<Void> downvote(
             @RequestHeader("X-User-Id") UUID userId,
@@ -62,3 +72,4 @@ public class SubjectResourceController {
         return ResponseEntity.ok().build();
     }
 }
+
