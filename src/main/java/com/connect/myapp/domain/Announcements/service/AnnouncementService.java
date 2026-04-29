@@ -67,7 +67,17 @@ public class AnnouncementService {
     }
 
     public void deleteAnnouncement(UUID userId, UUID announcementId) {
-        validateModeratorOrAdmin(userId);
+        User user = validateUserExists(userId);
+        Announcement ann = announcementRepository.findById(announcementId)
+                .orElseThrow(() -> new RuntimeException("Announcement not found"));
+                
+        boolean isOwner = ann.getAuthor().getId().equals(userId);
+        boolean isPrivileged = user.getRole() == UserRole.ADMIN || user.getRole() == UserRole.MODERATOR;
+        
+        if (!isOwner && !isPrivileged) {
+            throw new RuntimeException("Only the author or Admins/Moderators can delete this post");
+        }
+        
         announcementRepository.deleteById(announcementId);
     }
 
@@ -87,6 +97,7 @@ public class AnnouncementService {
     private AnnouncementDTO mapToDTO(Announcement announcement) {
         return AnnouncementDTO.builder()
                 .id(announcement.getId())
+                .authorId(announcement.getAuthor().getId())
                 .authorName(announcement.getAuthor().getFirstName() + " " + announcement.getAuthor().getLastName())
                 .title(announcement.getTitle())
                 .content(announcement.getContent())

@@ -14,6 +14,7 @@ import java.util.UUID;
 @Builder
 public class AnnouncementDTO {
     private UUID id;
+    private UUID authorId;
     private String authorName;
     private String title;
     private String content;
