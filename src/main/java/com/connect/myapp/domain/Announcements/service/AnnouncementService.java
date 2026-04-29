@@ -3,6 +3,7 @@ package com.connect.myapp.domain.Announcements.service;
 import com.connect.myapp.domain.Announcements.dto.AnnouncementDTO;
 import com.connect.myapp.domain.Announcements.entity.Announcement;
 import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementStatus;
+import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType;
 import com.connect.myapp.domain.Announcements.repository.AnnouncementRepository;
 import com.connect.myapp.domain.Users.entity.User;
 import com.connect.myapp.domain.Users.entity.enums.UserRole;
