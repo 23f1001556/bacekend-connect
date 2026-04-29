@@ -11,13 +11,109 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
 public class UserService {
+
+    private static final Map<String, String> SKILL_ICONS;
+
+    static {
+        // Using LinkedHashMap to maintain priority (e.g. check "javascript" before
+        // "java")
+        SKILL_ICONS = new LinkedHashMap<>();
+        SKILL_ICONS.put("javascript", "fa-brands fa-node-js"); // Check specific first
+        SKILL_ICONS.put("next.js", "fa-brands fa-node-js"); // Adding Next.js
+        SKILL_ICONS.put("react native", "fa-solid fa-mobile-screen");
+        SKILL_ICONS.put("react", "fa-brands fa-react");
+        SKILL_ICONS.put("angular", "fa-brands fa-angular");
+        SKILL_ICONS.put("vue", "fa-brands fa-vuejs");
+        SKILL_ICONS.put("nodejs", "fa-brands fa-node-js");
+
+        // Back-End and Database
+        SKILL_ICONS.put("java", "fa-brands fa-java");
+        SKILL_ICONS.put("python", "fa-brands fa-python");
+        SKILL_ICONS.put("express", "fa-solid fa-server");
+        SKILL_ICONS.put("spring", "fa-solid fa-leaf");
+        SKILL_ICONS.put("postgresql", "fa-solid fa-database");
+        SKILL_ICONS.put("sql", "fa-solid fa-database");
+        SKILL_ICONS.put("redis", "fa-solid fa-database"); 
+        SKILL_ICONS.put("mongodb", "fa-solid fa-database");
+        SKILL_ICONS.put("mysql", "fa-solid fa-database");
+        SKILL_ICONS.put("c++", "fa-solid fa-code");
+        SKILL_ICONS.put("c#", "fa-solid fa-code");
+        SKILL_ICONS.put("cpp", "fa-solid fa-code");
+        SKILL_ICONS.put(" c ", "fa-solid fa-code");
+        SKILL_ICONS.put("rust", "fa-solid fa-code");
+
+        // Front-End Technologies
+        SKILL_ICONS.put("html", "fa-brands fa-html5");
+        SKILL_ICONS.put("css", "fa-brands fa-css3-alt");
+        SKILL_ICONS.put("sass", "fa-brands fa-sass");
+        SKILL_ICONS.put("webpack", "fa-solid fa-gear");
+        SKILL_ICONS.put("frontend", "fa-solid fa-laptop-code");
+
+        // Cloud, CI/CD, and DevOps
+        SKILL_ICONS.put("git", "fa-brands fa-git-alt");
+        SKILL_ICONS.put("github", "fa-brands fa-github");
+        SKILL_ICONS.put("gitlab", "fa-brands fa-gitlab");
+        SKILL_ICONS.put("bitbucket", "fa-brands fa-bitbucket");
+        SKILL_ICONS.put("aws", "fa-brands fa-aws");
+        SKILL_ICONS.put("azure", "fa-solid fa-cloud");
+        SKILL_ICONS.put("gcp", "fa-brands fa-google");
+        SKILL_ICONS.put("google cloud", "fa-brands fa-google");
+        SKILL_ICONS.put("docker", "fa-brands fa-docker");
+        SKILL_ICONS.put("kubernetes", "fa-solid fa-dharmachakra");
+        SKILL_ICONS.put("container", "fa-solid fa-box-archive");
+        SKILL_ICONS.put("devops", "fa-solid fa-infinity");
+        SKILL_ICONS.put("ci/cd", "fa-solid fa-repeat");
+        SKILL_ICONS.put("automation", "fa-solid fa-robot");
+        SKILL_ICONS.put("jenkins", "fa-brands fa-jenkins");
+        SKILL_ICONS.put("terraform", "fa-solid fa-mountain");
+
+        // Mobile Development
+        SKILL_ICONS.put("android", "fa-brands fa-android");
+        SKILL_ICONS.put("flutter", "fa-solid fa-mobile-button");
+        SKILL_ICONS.put("xamarin", "fa-solid fa-mobile");
+        SKILL_ICONS.put("mobile", "fa-solid fa-mobile");
+
+        // Design Tools
+        SKILL_ICONS.put("design", "fa-solid fa-palette");
+        SKILL_ICONS.put("ui", "fa-solid fa-wand-magic-sparkles");
+        SKILL_ICONS.put("ux", "fa-solid fa-user-check");
+        SKILL_ICONS.put("figma", "fa-brands fa-figma");
+        SKILL_ICONS.put("adobe", "fa-solid fa-pen-nib");
+        SKILL_ICONS.put("sketch", "fa-brands fa-sketch");
+
+        // Data Science and ML
+        SKILL_ICONS.put("data science", "fa-solid fa-chart-line");
+        SKILL_ICONS.put("machine learning", "fa-solid fa-brain");
+        SKILL_ICONS.put("ml", "fa-solid fa-microchip");
+        SKILL_ICONS.put("tensorflow", "fa-solid fa-microchip");
+        SKILL_ICONS.put("pytorch", "fa-solid fa-fire");
+        SKILL_ICONS.put("pandas", "fa-solid fa-table");
+        SKILL_ICONS.put("scikit-learn", "fa-solid fa-vial");
+
+        // Apple Technologies
+        SKILL_ICONS.put("apple", "fa-brands fa-apple");
+        SKILL_ICONS.put("swift", "fa-brands fa-swift");
+        SKILL_ICONS.put("objective-c", "fa-brands fa-apple");
+        SKILL_ICONS.put("ios", "fa-brands fa-apple");
+
+        // Linux and Systems
+        SKILL_ICONS.put("linux", "fa-brands fa-linux");
+        SKILL_ICONS.put("bash", "fa-solid fa-terminal");
+        SKILL_ICONS.put("shell", "fa-solid fa-terminal");
+
+        // Other Skills
+        SKILL_ICONS.put("server", "fa-solid fa-server");
+        SKILL_ICONS.put("backend", "fa-solid fa-gears");
+
+        // Default Icon
+        SKILL_ICONS.put("default", "fa-solid fa-bolt");
+    }
 
     private final UserRepository userRepository;
     private final SubjectService subjectService;
@@ -26,11 +122,11 @@ public class UserService {
     private final com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository;
 
     @Autowired
-    public UserService(UserRepository userRepository, 
-                       SubjectService subjectService,
-                       com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
-                       com.connect.myapp.domain.Users.repository.UserSkillRepository userSkillRepository,
-                       com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository) {
+    public UserService(UserRepository userRepository,
+            SubjectService subjectService,
+            com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
+            com.connect.myapp.domain.Users.repository.UserSkillRepository userSkillRepository,
+            com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository) {
         this.userRepository = userRepository;
         this.subjectService = subjectService;
         this.socialLinkRepository = socialLinkRepository;
@@ -89,6 +185,16 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    private String determineIcon(String skillName) {
+        String name = skillName.toLowerCase();
+        for (Map.Entry<String, String> entry : SKILL_ICONS.entrySet()) {
+            if (name.contains(entry.getKey())) {
+                return entry.getValue();
+            }
+        }
+        return "fa-bolt";
+    }
+
     public User updateProfile(UUID userId, UserPortfolioDTO updateDTO) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -105,13 +211,13 @@ public class UserService {
         if (updateDTO.getSocialLinks() != null) {
             socialLinkRepository.deleteByUser(user);
             List<com.connect.myapp.domain.Users.entity.SocialLink> newLinks = updateDTO.getSocialLinks().stream()
-                .map(dto -> com.connect.myapp.domain.Users.entity.SocialLink.builder()
-                    .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.valueOf(dto.getPlatform().toUpperCase()))
-                    .url(dto.getUrl())
-                    .label(dto.getLabel())
-                    .user(user)
-                    .build())
-                .collect(java.util.stream.Collectors.toList());
+                    .map(dto -> com.connect.myapp.domain.Users.entity.SocialLink.builder()
+                            .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.valueOf(dto.getPlatform().toUpperCase()))
+                            .url(dto.getUrl())
+                            .label(dto.getLabel())
+                            .user(user)
+                            .build())
+                    .collect(java.util.stream.Collectors.toList());
             user.setSocialLinks(newLinks);
         }
 
@@ -119,31 +225,26 @@ public class UserService {
         if (updateDTO.getSkills() != null) {
             userSkillRepository.deleteByUser(user);
             List<com.connect.myapp.domain.Users.entity.UserSkill> newSkills = updateDTO.getSkills().stream()
-                .map(dto -> {
-                    com.connect.myapp.domain.Skills.entity.Skill skill = skillRepository.findByName(dto.getSkillName())
-                        .orElseGet(() -> {
-                            com.connect.myapp.domain.Skills.entity.Skill s = new com.connect.myapp.domain.Skills.entity.Skill();
-                            s.setName(dto.getSkillName());
-                            // Simple auto-icon assignment
-                            String name = dto.getSkillName().toLowerCase();
-                            if (name.contains("java")) s.setIcon("fa-java");
-                            else if (name.contains("python")) s.setIcon("fa-python");
-                            else if (name.contains("react")) s.setIcon("fa-react");
-                            else if (name.contains("js") || name.contains("javascript")) s.setIcon("fa-code");
-                            else if (name.contains("css")) s.setIcon("fa-css3");
-                            else if (name.contains("html")) s.setIcon("fa-html5");
-                            else if (name.contains("sql") || name.contains("database")) s.setIcon("fa-database");
-                            else if (name.contains("git")) s.setIcon("fa-git");
-                            else if (name.contains("aws")) s.setIcon("fa-aws");
-                            else s.setIcon("fa-bolt"); // Default
-                            return skillRepository.save(s);
-                        });
-                    com.connect.myapp.domain.Users.entity.UserSkill us = new com.connect.myapp.domain.Users.entity.UserSkill();
-                    us.setUser(user);
-                    us.setSkill(skill);
-                    return us;
-                })
-                .collect(java.util.stream.Collectors.toList());
+                    .map(dto -> {
+                        com.connect.myapp.domain.Skills.entity.Skill skill = skillRepository.findByName(dto.getSkillName())
+                            .map(s -> {
+                                if (s.getIcon() == null || "fa-bolt".equals(s.getIcon())) {
+                                    s.setIcon(determineIcon(dto.getSkillName()));
+                                }
+                                return s;
+                            })
+                            .orElseGet(() -> {
+                                com.connect.myapp.domain.Skills.entity.Skill s = new com.connect.myapp.domain.Skills.entity.Skill();
+                                s.setName(dto.getSkillName());
+                                s.setIcon(determineIcon(dto.getSkillName()));
+                                return skillRepository.save(s);
+                            });
+                        com.connect.myapp.domain.Users.entity.UserSkill us = new com.connect.myapp.domain.Users.entity.UserSkill();
+                        us.setUser(user);
+                        us.setSkill(skill);
+                        return us;
+                    })
+                    .collect(java.util.stream.Collectors.toList());
             user.setSkills(newSkills);
         }
 
@@ -160,7 +261,7 @@ public class UserService {
             try {
                 subjectEnum = com.connect.myapp.domain.Subject.entity.enums.AllSubject.valueOf(subjectName.toUpperCase());
             } catch (IllegalArgumentException e) {
-                // Ignore invalid subject names or return empty list
+                // Ignore invalid subject names
             }
         }
         return userRepository.findByStateAndSubjectFilter(state, subjectEnum);
