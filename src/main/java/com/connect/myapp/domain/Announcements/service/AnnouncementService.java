@@ -35,7 +35,7 @@ public class AnnouncementService {
     }
 
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
-        User author = validateModeratorOrAdmin(authorId);
+        User author = validateUserExists(authorId);
 
         Announcement announcement = Announcement.builder()
                 .author(author)
@@ -71,10 +71,13 @@ public class AnnouncementService {
         announcementRepository.deleteById(announcementId);
     }
 
-    private User validateModeratorOrAdmin(UUID userId) {
-        User user = userRepository.findById(userId)
+    private User validateUserExists(UUID userId) {
+        return userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+    }
 
+    private User validateModeratorOrAdmin(UUID userId) {
+        User user = validateUserExists(userId);
         if (user.getRole() != UserRole.ADMIN && user.getRole() != UserRole.MODERATOR) {
             throw new RuntimeException("Only Moderators or Admins can perform this action");
         }

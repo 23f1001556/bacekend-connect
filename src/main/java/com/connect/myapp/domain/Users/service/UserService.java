@@ -154,6 +154,18 @@ public class UserService {
         return userRepository.findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query, query, query);
     }
 
+    public List<User> filterUsers(String state, String subjectName) {
+        com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectEnum = null;
+        if (subjectName != null && !subjectName.trim().isEmpty()) {
+            try {
+                subjectEnum = com.connect.myapp.domain.Subject.entity.enums.AllSubject.valueOf(subjectName.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                // Ignore invalid subject names or return empty list
+            }
+        }
+        return userRepository.findByStateAndSubjectFilter(state, subjectEnum);
+    }
+
     public boolean isUsernameTaken(String username) {
         return userRepository.existsByUsername(username);
     }

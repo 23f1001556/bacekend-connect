@@ -125,6 +125,19 @@ public class UserController {
     }
 
     /**
+     * Filter users by state or subject.
+     */
+    @GetMapping("/directory")
+    public ResponseEntity<List<UserPortfolioDTO>> filterUsers(
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String subject) {
+        List<UserPortfolioDTO> results = userService.filterUsers(state, subject).stream()
+                .map(userMapper::toPortfolioDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(results);
+    }
+
+    /**
      * Check if username is available.
      */
     @GetMapping("/check-username")

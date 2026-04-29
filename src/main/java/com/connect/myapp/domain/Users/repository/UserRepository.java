@@ -21,4 +21,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);
+
+    @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u FROM User u " +
+            "LEFT JOIN u.subjects us " +
+            "LEFT JOIN us.subject s " +
+            "WHERE (:state IS NULL OR :state = '' OR u.state = :state) " +
+            "AND (:subjectName IS NULL OR s.name = :subjectName)")
+    List<User> findByStateAndSubjectFilter(@org.springframework.data.repository.query.Param("state") String state, 
+                                           @org.springframework.data.repository.query.Param("subjectName") com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectName);
 }
