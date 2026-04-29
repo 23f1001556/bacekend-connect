@@ -10,4 +10,5 @@ import java.util.List;
 @Repository
 public interface SocialLinkRepository extends JpaRepository<SocialLink, Long> {
     List<SocialLink> findByUser(User user);
+    void deleteByUser(User user);
 }

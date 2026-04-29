@@ -4,6 +4,7 @@ public enum AcademicLevel {
     FOUNDATION,
     DIPLOMA,
     BSC,
-    BS
+    BS,
+    DEGREE
 }
 

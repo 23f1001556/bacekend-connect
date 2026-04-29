@@ -21,6 +21,9 @@ public class SecurityConfig {
     private final UserService userService;
     private final UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
+    private String frontendUrl;
+
     public SecurityConfig(UserService userService, UserRepository userRepository) {
         this.userService = userService;
         this.userRepository = userRepository;
@@ -31,7 +34,7 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(request -> {
                     var config = new org.springframework.web.cors.CorsConfiguration();
-                    config.setAllowedOrigins(java.util.List.of("http://localhost:3000"));
+                    config.setAllowedOrigins(java.util.List.of(frontendUrl));
                     config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(java.util.List.of("*"));
                     config.setAllowCredentials(true);
@@ -42,7 +45,7 @@ public class SecurityConfig {
                         .anyRequest().permitAll())
                 .oauth2Login(oauth2 -> oauth2
                         .successHandler(oauth2AuthenticationSuccessHandler()))
-                .logout(logout -> logout.logoutSuccessUrl("/").permitAll())
+                .logout(logout -> logout.logoutSuccessUrl(frontendUrl + "/").permitAll())
                 .headers(headers -> headers.frameOptions(frame -> frame.disable())); // For H2 Console
 
         return http.build();
@@ -53,18 +56,20 @@ public class SecurityConfig {
         return (request, response, authentication) -> {
             OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
             String email = oAuth2User.getAttribute("email");
-            String firstName = oAuth2User.getAttribute("given_name");
-            String lastName = oAuth2User.getAttribute("family_name");
-            String providerId = oAuth2User.getAttribute("sub");
 
             Optional<User> existingUser = userRepository.findByEmail(email);
 
             if (existingUser.isEmpty()) {
-                // First time login - Do not register immediately, redirect to onboarding to collect required fields
-                response.sendRedirect("http://localhost:3000/onboarding");
+                // First time login - Redirect to onboarding
+                response.sendRedirect(frontendUrl + "/onboarding");
             } else {
-                // Existing user - Redirect to dashboard
-                response.sendRedirect("http://localhost:3000/dashboard");
+                User user = existingUser.get();
+                // Role-based redirection
+                if (user.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN) {
+                    response.sendRedirect(frontendUrl + "/admin/dashboard");
+                } else {
+                    response.sendRedirect(frontendUrl + "/dashboard");
+                }
             }
         };
     }

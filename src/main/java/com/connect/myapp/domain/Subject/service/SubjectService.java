@@ -31,6 +31,40 @@ public class SubjectService {
         this.userRepository = userRepository;
     }
 
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        seedSubjects();
+    }
+
+    /**
+     * Bulk enroll a user in multiple subjects by names.
+     */
+    public void enrollUserInSubjects(User user, java.util.Set<String> subjectNames) {
+        if (subjectNames == null || subjectNames.isEmpty()) return;
+
+        for (String name : subjectNames) {
+            try {
+                AllSubject subjectEnum = AllSubject.valueOf(name.toUpperCase());
+                Subject subject = subjectRepository.findByName(subjectEnum)
+                        .orElseGet(() -> {
+                            Subject s = Subject.builder().name(subjectEnum).build();
+                            return subjectRepository.save(s);
+                        });
+
+                if (userSubjectRepository.findByUser(user).stream()
+                        .noneMatch(us -> us.getSubject().getName().equals(subjectEnum))) {
+                    UserSubject userSubject = UserSubject.builder()
+                            .user(user)
+                            .subject(subject)
+                            .build();
+                    userSubjectRepository.save(userSubject);
+                }
+            } catch (IllegalArgumentException e) {
+                // Ignore invalid subject names
+            }
+        }
+    }
+
     /**
      * Get all available subjects.
      */

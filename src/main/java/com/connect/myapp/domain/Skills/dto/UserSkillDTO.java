@@ -1,16 +1,17 @@
 package com.connect.myapp.domain.Skills.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class UserSkillDTO {
 
-    private String skillName;  // Name of the skill
+    private String skillName;  
+    private String icon;
 
-    // Constructor to create a DTO from the UserSkill entity
-    public UserSkillDTO( String skillName) {
+    public UserSkillDTO(String skillName) {
         this.skillName = skillName;
     }
 }

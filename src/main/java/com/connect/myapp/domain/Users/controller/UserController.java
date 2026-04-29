@@ -11,6 +11,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.multipart.MultipartFile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -21,6 +26,9 @@ public class UserController {
 
     private final UserService userService;
     private final UserMapper userMapper;
+
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
+    private String frontendUrl;
 
     @Autowired
     public UserController(UserService userService, UserMapper userMapper) {
@@ -49,15 +57,60 @@ public class UserController {
 
     /**
      * Update own profile.
-     * In a real app, the UUID would come from the Security Context (token).
-     * For now, passing it as a header for testing.
      */
     @PutMapping("/profile")
     public ResponseEntity<UserPortfolioDTO> updateProfile(
-            @RequestHeader("X-User-Id") UUID userId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
             @RequestBody UserPortfolioDTO updateDTO) {
-        User updatedUser = userService.updateProfile(userId, updateDTO);
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String email = principal.getAttribute("email");
+        User user = userService.getUserByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        User updatedUser = userService.updateProfile(user.getId(), updateDTO);
         return ResponseEntity.ok(userMapper.toPortfolioDTO(updatedUser));
+    }
+
+    /**
+     * Upload profile picture.
+     */
+    @PostMapping("/profile/upload")
+    public ResponseEntity<String> uploadProfilePic(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
+            @RequestParam("file") MultipartFile file) {
+        
+        if (principal == null || file.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        try {
+            String email = principal.getAttribute("email");
+            User user = userService.getUserByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+
+            String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+            Path uploadPath = Paths.get("uploads");
+            
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+
+            Path filePath = uploadPath.resolve(fileName);
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+            // Construct URL (serving via WebConfig resource handler)
+            String fileUrl = "/uploads/" + fileName;
+            
+            // Save to user profile
+            user.setProfilePicUrl(fileUrl);
+            userService.saveRawUser(user);
+
+            return ResponseEntity.ok(fileUrl);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to upload image: " + e.getMessage());
+        }
     }
 
     /**
@@ -88,19 +141,32 @@ public class UserController {
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
+        
         String email = principal.getAttribute("email");
         return userService.getUserByEmail(email)
                 .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseGet(() -> {
+                    // If user is logged in but not in DB yet, return Google data to help frontend
+                    UserPortfolioDTO partialDto = UserPortfolioDTO.builder()
+                            .email(email)
+                            .firstName(principal.getAttribute("given_name"))
+                            .lastName(principal.getAttribute("family_name"))
+                            .profilePicUrl(principal.getAttribute("picture"))
+                            .build();
+                    return ResponseEntity.ok(partialDto);
+                });
     }
-    @PostMapping("/save-profile")
+    @GetMapping("/save-profile")
     public void saveProfile(
             @RequestParam String academic_level,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) java.util.Set<String> subjects,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
         
         if (principal == null) {
-            response.sendRedirect("http://localhost:3000/");
+            response.sendRedirect(frontendUrl + "/");
             return;
         }
 
@@ -123,20 +189,23 @@ public class UserController {
                         .providerId(providerId)
                         .authProvider("GOOGLE")
                         .academicLevel(level)
+                        .state(state)
+                        .city(city)
+                        .currentSubjects(subjects)
                         .profilePicUrl(picture)
                         .build();
                 userService.registerUser(regDto);
             } catch (IllegalArgumentException e) {
                 // Invalid academic level provided
-                response.sendRedirect("http://localhost:3000/onboarding?error=invalid_academic_level");
+                response.sendRedirect(frontendUrl + "/onboarding?error=invalid_academic_level");
                 return;
             } catch (RuntimeException e) {
                 // Domain validation failed or other runtime error
-                response.sendRedirect("http://localhost:3000/?error=registration_failed");
+                response.sendRedirect(frontendUrl + "/?error=registration_failed");
                 return;
             }
         }
         
-        response.sendRedirect("http://localhost:3000/dashboard");
+        response.sendRedirect(frontendUrl + "/dashboard");
     }
 }

@@ -5,11 +5,18 @@ import com.connect.myapp.domain.Users.entity.User;
 import com.connect.myapp.domain.Users.entity.enums.UserRole;
 import com.connect.myapp.domain.Users.entity.enums.UserStatus;
 import com.connect.myapp.domain.Users.repository.UserRepository;
+import com.connect.myapp.domain.Announcements.entity.Announcement;
+import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementStatus;
+import com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType;
+import com.connect.myapp.domain.Announcements.dto.AnnouncementDTO;
+import com.connect.myapp.domain.Announcements.repository.AnnouncementRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -21,16 +28,19 @@ public class AdminService {
     private final com.connect.myapp.domain.Subject.Repository.SubjectRepository subjectRepository;
     private final com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository;
     private final com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository;
+    private final AnnouncementRepository announcementRepository;
 
     @Autowired
     public AdminService(UserRepository userRepository, 
                         com.connect.myapp.domain.Subject.Repository.SubjectRepository subjectRepository,
                         com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
-                        com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository) {
+                        com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository,
+                        AnnouncementRepository announcementRepository) {
         this.userRepository = userRepository;
         this.subjectRepository = subjectRepository;
         this.socialLinkRepository = socialLinkRepository;
         this.subjectResourceRepository = subjectResourceRepository;
+        this.announcementRepository = announcementRepository;
     }
 
     /**
@@ -135,6 +145,81 @@ public class AdminService {
     public void deleteAnySubjectResource(UUID actorId, Long resourceId) {
         validateAdminOrModerator(actorId);
         subjectResourceRepository.deleteById(resourceId);
+    }
+
+    public UUID getAdminIdByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .filter(u -> u.getRole() == UserRole.ADMIN)
+                .map(User::getId)
+                .orElse(null);
+    }
+
+    public User getUserById(UUID id) {
+        return userRepository.findById(id).orElse(null);
+    }
+
+    public Map<String, Object> getSystemStats(UUID adminId) {
+        validateAdmin(adminId);
+        
+        List<User> allUsers = userRepository.findAll();
+        Map<String, Object> stats = new HashMap<>();
+        
+        stats.put("totalUsers", allUsers.size());
+        
+        // Count by Academic Level
+        Map<String, Long> levelStats = allUsers.stream()
+                .filter(u -> u.getAcademicLevel() != null)
+                .collect(Collectors.groupingBy(u -> u.getAcademicLevel().name(), Collectors.counting()));
+        stats.put("levelBreakdown", levelStats);
+
+        // Count by State
+        Map<String, Long> stateStats = allUsers.stream()
+                .filter(u -> u.getState() != null)
+                .collect(Collectors.groupingBy(User::getState, Collectors.counting()));
+        stats.put("stateBreakdown", stateStats);
+
+        // Professional vs Normal
+        long professionalCount = allUsers.stream().filter(User::isProfessional).count();
+        stats.put("professionalCount", professionalCount);
+        stats.put("normalCount", allUsers.size() - professionalCount);
+
+        return stats;
+    }
+
+    public void updateUserStatus(UUID adminId, UUID targetUserId, UserStatus status) {
+        validateAdmin(adminId);
+        User target = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        target.setStatus(status);
+        userRepository.save(target);
+    }
+
+    public Announcement createAnnouncementAsAdmin(UUID adminId, AnnouncementDTO dto) {
+        validateAdmin(adminId);
+        User admin = userRepository.findById(adminId).get();
+        
+        Announcement announcement = Announcement.builder()
+                .author(admin)
+                .title(dto.getTitle())
+                .content(dto.getContent())
+                .imageUrl(dto.getImageUrl())
+                .externalLink(dto.getExternalLink())
+                .type(dto.getType())
+                .status(AnnouncementStatus.ACTIVE)
+                .build();
+        
+        return announcementRepository.save(announcement);
+    }
+
+    public UUID getAdminIdByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .filter(u -> u.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN)
+                .map(com.connect.myapp.domain.Users.entity.User::getId)
+                .orElse(null);
+    }
+
+    public com.connect.myapp.domain.Users.entity.User getUserById(UUID id) {
+        return userRepository.findById(id).orElse(null);
     }
 
     private void validateAdminOrModerator(UUID userId) {

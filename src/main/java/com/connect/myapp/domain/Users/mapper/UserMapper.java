@@ -17,6 +17,7 @@ public class UserMapper {
             return null;
 
         return UserPortfolioDTO.builder()
+                .id(user.getId())
                 .email(user.getEmail())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
@@ -26,6 +27,7 @@ public class UserMapper {
                 .academicLevel(user.getAcademicLevel())
                 .isProfessional(user.isProfessional())
                 .state(user.getState())
+                .city(user.getCity())
                 .currentCompany(user.getCurrentCompany())
                 .currentSubjects(user.getSubjects().stream()
                         .map(us -> new SubjectDTO(
@@ -33,6 +35,8 @@ public class UserMapper {
                                 us.getSubject().getName().name() // For now using enum name as subject name
                         ))
                         .collect(Collectors.toSet()))
+                .role(user.getRole())
+                .status(user.getStatus())
                 .socialLinks(user.getSocialLinks().stream()
                         .map(sl -> SocialLinkDTO.builder()
                                 .id(sl.getId())
@@ -42,7 +46,7 @@ public class UserMapper {
                                 .build())
                         .collect(Collectors.toList()))
                 .skills(user.getSkills().stream()
-                        .map(sk -> new UserSkillDTO(sk.getSkill().getName()))
+                        .map(sk -> new UserSkillDTO(sk.getSkill().getName(), sk.getSkill().getIcon()))
                         .collect(Collectors.toList()))
                 .build();
     }
