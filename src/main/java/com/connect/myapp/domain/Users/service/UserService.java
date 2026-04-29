@@ -25,8 +25,11 @@ public class UserService {
         // "java")
         SKILL_ICONS = new LinkedHashMap<>();
         SKILL_ICONS.put("javascript", "fa-brands fa-node-js"); // Check specific first
+        SKILL_ICONS.put("node", "fa-brands fa-node-js"); // Added broad match for 'node'
+        SKILL_ICONS.put("js", "fa-brands fa-node-js"); // Added broad match for 'js'
         SKILL_ICONS.put("next.js", "fa-brands fa-node-js"); // Adding Next.js
         SKILL_ICONS.put("react native", "fa-solid fa-mobile-screen");
+        SKILL_ICONS.put("reactjs", "fa-brands fa-react");
         SKILL_ICONS.put("react", "fa-brands fa-react");
         SKILL_ICONS.put("angular", "fa-brands fa-angular");
         SKILL_ICONS.put("vue", "fa-brands fa-vuejs");
@@ -38,9 +41,12 @@ public class UserService {
         SKILL_ICONS.put("express", "fa-solid fa-server");
         SKILL_ICONS.put("spring", "fa-solid fa-leaf");
         SKILL_ICONS.put("postgresql", "fa-solid fa-database");
+        SKILL_ICONS.put("postgres", "fa-solid fa-database");
         SKILL_ICONS.put("sql", "fa-solid fa-database");
-        SKILL_ICONS.put("redis", "fa-solid fa-database"); 
+        SKILL_ICONS.put("redis", "fa-solid fa-database");
         SKILL_ICONS.put("mongodb", "fa-solid fa-database");
+        SKILL_ICONS.put("mongo", "fa-solid fa-database");
+        SKILL_ICONS.put("db", "fa-solid fa-database");
         SKILL_ICONS.put("mysql", "fa-solid fa-database");
         SKILL_ICONS.put("c++", "fa-solid fa-code");
         SKILL_ICONS.put("c#", "fa-solid fa-code");
@@ -199,12 +205,18 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (updateDTO.getBio() != null) user.setBio(updateDTO.getBio());
-        if (updateDTO.getProfilePicUrl() != null) user.setProfilePicUrl(updateDTO.getProfilePicUrl());
-        if (updateDTO.getAcademicLevel() != null) user.setAcademicLevel(updateDTO.getAcademicLevel());
-        if (updateDTO.getState() != null) user.setState(updateDTO.getState());
-        if (updateDTO.getCity() != null) user.setCity(updateDTO.getCity());
-        if (updateDTO.getCurrentCompany() != null) user.setCurrentCompany(updateDTO.getCurrentCompany());
+        if (updateDTO.getBio() != null)
+            user.setBio(updateDTO.getBio());
+        if (updateDTO.getProfilePicUrl() != null)
+            user.setProfilePicUrl(updateDTO.getProfilePicUrl());
+        if (updateDTO.getAcademicLevel() != null)
+            user.setAcademicLevel(updateDTO.getAcademicLevel());
+        if (updateDTO.getState() != null)
+            user.setState(updateDTO.getState());
+        if (updateDTO.getCity() != null)
+            user.setCity(updateDTO.getCity());
+        if (updateDTO.getCurrentCompany() != null)
+            user.setCurrentCompany(updateDTO.getCurrentCompany());
         user.setProfessional(updateDTO.isProfessional());
 
         // Update Social Links
@@ -212,7 +224,8 @@ public class UserService {
             socialLinkRepository.deleteByUser(user);
             List<com.connect.myapp.domain.Users.entity.SocialLink> newLinks = updateDTO.getSocialLinks().stream()
                     .map(dto -> com.connect.myapp.domain.Users.entity.SocialLink.builder()
-                            .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.valueOf(dto.getPlatform().toUpperCase()))
+                            .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform
+                                    .valueOf(dto.getPlatform().toUpperCase()))
                             .url(dto.getUrl())
                             .label(dto.getLabel())
                             .user(user)
@@ -226,19 +239,20 @@ public class UserService {
             userSkillRepository.deleteByUser(user);
             List<com.connect.myapp.domain.Users.entity.UserSkill> newSkills = updateDTO.getSkills().stream()
                     .map(dto -> {
-                        com.connect.myapp.domain.Skills.entity.Skill skill = skillRepository.findByName(dto.getSkillName())
-                            .map(s -> {
-                                if (s.getIcon() == null || "fa-bolt".equals(s.getIcon())) {
+                        com.connect.myapp.domain.Skills.entity.Skill skill = skillRepository
+                                .findByName(dto.getSkillName())
+                                .map(s -> {
+                                    if (s.getIcon() == null || "fa-bolt".equals(s.getIcon())) {
+                                        s.setIcon(determineIcon(dto.getSkillName()));
+                                    }
+                                    return s;
+                                })
+                                .orElseGet(() -> {
+                                    com.connect.myapp.domain.Skills.entity.Skill s = new com.connect.myapp.domain.Skills.entity.Skill();
+                                    s.setName(dto.getSkillName());
                                     s.setIcon(determineIcon(dto.getSkillName()));
-                                }
-                                return s;
-                            })
-                            .orElseGet(() -> {
-                                com.connect.myapp.domain.Skills.entity.Skill s = new com.connect.myapp.domain.Skills.entity.Skill();
-                                s.setName(dto.getSkillName());
-                                s.setIcon(determineIcon(dto.getSkillName()));
-                                return skillRepository.save(s);
-                            });
+                                    return skillRepository.save(s);
+                                });
                         com.connect.myapp.domain.Users.entity.UserSkill us = new com.connect.myapp.domain.Users.entity.UserSkill();
                         us.setUser(user);
                         us.setSkill(skill);
@@ -252,14 +266,17 @@ public class UserService {
     }
 
     public List<User> searchUsers(String query) {
-        return userRepository.findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query, query, query);
+        return userRepository
+                .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query,
+                        query, query);
     }
 
     public List<User> filterUsers(String state, String subjectName) {
         com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectEnum = null;
         if (subjectName != null && !subjectName.trim().isEmpty()) {
             try {
-                subjectEnum = com.connect.myapp.domain.Subject.entity.enums.AllSubject.valueOf(subjectName.toUpperCase());
+                subjectEnum = com.connect.myapp.domain.Subject.entity.enums.AllSubject
+                        .valueOf(subjectName.toUpperCase());
             } catch (IllegalArgumentException e) {
                 // Ignore invalid subject names
             }
