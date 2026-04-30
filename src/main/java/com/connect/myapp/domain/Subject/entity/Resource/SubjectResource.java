@@ -52,4 +52,8 @@ public class SubjectResource {
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "resource", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<ResourceVote> votes = new java.util.ArrayList<>();
 }

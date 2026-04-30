@@ -92,7 +92,10 @@ public class SubjectResourceService {
             throw new RuntimeException("Access denied: not the owner or a privileged user");
         }
 
-        resourceRepository.deleteById(resourceId);
+        // With CascadeType.ALL and orphanRemoval=true, removing the resource entity
+        // will automatically purge all associated votes and related data.
+        resourceRepository.delete(resource);
+        resourceRepository.flush();
     }
 
     public List<SubjectResourceDTO> getResourcesBySubject(AllSubject subjectName) {

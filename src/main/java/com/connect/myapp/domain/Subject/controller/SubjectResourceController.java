@@ -50,6 +50,7 @@ public class SubjectResourceController {
     public ResponseEntity<Void> deleteResource(
             @RequestHeader("X-User-Id") UUID userId,
             @PathVariable Long resourceId) {
+        System.out.println("[SubjectResourceController] Deleting resource: " + resourceId + " by user: " + userId);
         resourceService.deleteResource(userId, resourceId);
         return ResponseEntity.noContent().build();
     }

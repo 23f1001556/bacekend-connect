@@ -11,4 +11,9 @@ import java.util.Optional;
 @Repository
 public interface ResourceVoteRepository extends JpaRepository<ResourceVote, Long> {
     Optional<ResourceVote> findByUserAndResource(User user, SubjectResource resource);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Query("DELETE FROM ResourceVote v WHERE v.resource = :resource")
+    void deleteByResource(@org.springframework.data.repository.query.Param("resource") SubjectResource resource);
 }
