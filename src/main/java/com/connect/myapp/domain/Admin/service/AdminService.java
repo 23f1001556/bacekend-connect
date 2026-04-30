@@ -186,8 +186,6 @@ public class AdminService {
         return stats;
     }
 
-
-
     public Announcement createAnnouncementAsAdmin(UUID adminId, AnnouncementDTO dto) {
         validateAdmin(adminId);
         User admin = userRepository.findById(adminId).get();

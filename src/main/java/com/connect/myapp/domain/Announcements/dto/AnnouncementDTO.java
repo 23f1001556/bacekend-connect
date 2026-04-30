@@ -16,6 +16,8 @@ public class AnnouncementDTO {
     private UUID id;
     private UUID authorId;
     private String authorName;
+    private String authorCollegeId;
+    private String authorImage;
     private String title;
     private String content;
     private String imageUrl;
