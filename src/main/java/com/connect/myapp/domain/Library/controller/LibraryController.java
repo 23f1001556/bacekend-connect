@@ -37,6 +37,7 @@ public class LibraryController {
     public ResponseEntity<?> addLibraryLink(
             @RequestParam("title") String title,
             @RequestParam("url") String url,
+            @RequestParam(value = "category", defaultValue = "General") String category,
             @RequestHeader("X-User-Id") UUID uploaderId) {
 
         User uploader = userRepository.findById(uploaderId)
@@ -46,7 +47,7 @@ public class LibraryController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can manage the library.");
         }
 
-        LibraryDocumentDTO doc = libraryService.addLink(title, url, uploader);
+        LibraryDocumentDTO doc = libraryService.addLink(title, url, category, uploader);
         return ResponseEntity.ok(doc);
     }
 

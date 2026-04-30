@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 public class LibraryDocumentDTO {
     private Long id;
     private String title;
+    private String category;
     private String description;
     private String fileUrl;
     private String fileName;

@@ -29,10 +29,12 @@ public class LibraryService {
         }
     }
 
-    public LibraryDocumentDTO addLink(String title, String url, User uploader) {
+    public LibraryDocumentDTO addLink(String title, String url, String category, User uploader) {
+        String finalCategory = (category == null || category.trim().isEmpty()) ? "General" : category.trim();
         LibraryDocument doc = LibraryDocument.builder()
-                .title(title)
-                .fileUrl(url)
+                .title(title.trim())
+                .fileUrl(url.trim())
+                .category(finalCategory)
                 .fileType("URL")
                 .uploader(uploader)
                 .build();
@@ -68,6 +70,7 @@ public class LibraryService {
         return LibraryDocumentDTO.builder()
                 .id(doc.getId())
                 .title(doc.getTitle())
+                .category(doc.getCategory())
                 .description(doc.getDescription())
                 .fileUrl(doc.getFileUrl())
                 .fileName(doc.getFileName())

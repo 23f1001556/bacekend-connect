@@ -19,6 +19,8 @@ public class LibraryDocument {
     @Column(nullable = false)
     private String title;
 
+    private String category;
+
     private String description;
 
     @Column(nullable = false)
