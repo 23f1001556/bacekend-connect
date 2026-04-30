@@ -23,9 +23,9 @@ public class SubjectService {
     private final UserRepository userRepository;
 
     @Autowired
-    public SubjectService(SubjectRepository subjectRepository, 
-                          UserSubjectRepository userSubjectRepository, 
-                          UserRepository userRepository) {
+    public SubjectService(SubjectRepository subjectRepository,
+            UserSubjectRepository userSubjectRepository,
+            UserRepository userRepository) {
         this.subjectRepository = subjectRepository;
         this.userSubjectRepository = userSubjectRepository;
         this.userRepository = userRepository;
@@ -40,27 +40,23 @@ public class SubjectService {
      * Bulk enroll a user in multiple subjects by names.
      */
     public void enrollUserInSubjects(User user, java.util.Set<String> subjectNames) {
-        if (subjectNames == null || subjectNames.isEmpty()) return;
+        if (subjectNames == null || subjectNames.isEmpty())
+            return;
 
         for (String name : subjectNames) {
-            try {
-                AllSubject subjectEnum = AllSubject.valueOf(name.toUpperCase());
-                Subject subject = subjectRepository.findByName(subjectEnum)
-                        .orElseGet(() -> {
-                            Subject s = Subject.builder().name(subjectEnum).build();
-                            return subjectRepository.save(s);
-                        });
+            Subject subject = subjectRepository.findByName(name)
+                    .orElseGet(() -> {
+                        Subject s = Subject.builder().name(name).build();
+                        return subjectRepository.save(s);
+                    });
 
-                if (userSubjectRepository.findByUser(user).stream()
-                        .noneMatch(us -> us.getSubject().getName().equals(subjectEnum))) {
-                    UserSubject userSubject = UserSubject.builder()
-                            .user(user)
-                            .subject(subject)
-                            .build();
-                    userSubjectRepository.save(userSubject);
-                }
-            } catch (IllegalArgumentException e) {
-                // Ignore invalid subject names
+            if (userSubjectRepository.findByUser(user).stream()
+                    .noneMatch(us -> us.getSubject().getName().equals(name))) {
+                UserSubject userSubject = UserSubject.builder()
+                        .user(user)
+                        .subject(subject)
+                        .build();
+                userSubjectRepository.save(userSubject);
             }
         }
     }
@@ -73,8 +69,8 @@ public class SubjectService {
         // Remove subjects not in the new set
         List<UserSubject> currentUserSubjects = userSubjectRepository.findByUser(user);
         for (UserSubject us : currentUserSubjects) {
-            String code = us.getSubject().getName().name();
-            if (subjectCodes == null || !subjectCodes.contains(code)) {
+            String name = us.getSubject().getName();
+            if (subjectCodes == null || !subjectCodes.contains(name)) {
                 userSubjectRepository.delete(us);
             }
         }
@@ -93,12 +89,15 @@ public class SubjectService {
     /**
      * Assign a subject to a user by the AllSubject enum.
      */
-    public UserSubject enrollUserInSubject(UUID userId, AllSubject subjectName) {
+    public UserSubject enrollUserInSubject(UUID userId, String subjectName) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Subject subject = subjectRepository.findByName(subjectName)
-                .orElseThrow(() -> new RuntimeException("Subject not found: " + subjectName));
+                .orElseGet(() -> {
+                    Subject s = Subject.builder().name(subjectName).build();
+                    return subjectRepository.save(s);
+                });
 
         UserSubject userSubject = UserSubject.builder()
                 .user(user)
@@ -123,10 +122,11 @@ public class SubjectService {
      */
     public void seedSubjects() {
         for (AllSubject subjectEnum : AllSubject.values()) {
-            java.util.Optional<Subject> existing = subjectRepository.findByName(subjectEnum);
+            String name = subjectEnum.name();
+            java.util.Optional<Subject> existing = subjectRepository.findByName(name);
             if (existing.isEmpty()) {
                 Subject subject = Subject.builder()
-                        .name(subjectEnum)
+                        .name(name)
                         .build();
                 subjectRepository.save(subject);
             } else {

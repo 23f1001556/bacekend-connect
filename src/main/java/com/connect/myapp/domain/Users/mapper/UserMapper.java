@@ -31,8 +31,8 @@ public class UserMapper {
                 .currentCompany(user.getCurrentCompany())
                 .currentSubjects(user.getSubjects().stream()
                         .map(us -> new SubjectDTO(
-                                us.getSubject().getName().name(),
-                                us.getSubject().getName().getLabel()
+                                us.getSubject().getName(),
+                                us.getSubject().getName()
                         ))
                         .collect(Collectors.toSet()))
                 .role(user.getRole())

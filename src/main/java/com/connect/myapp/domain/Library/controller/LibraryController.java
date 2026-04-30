@@ -33,26 +33,21 @@ public class LibraryController {
         return ResponseEntity.ok(libraryService.getAllDocuments());
     }
 
-    @PostMapping("/upload")
-    public ResponseEntity<?> uploadDocument(
+    @PostMapping("/add")
+    public ResponseEntity<?> addLibraryLink(
             @RequestParam("title") String title,
-            @RequestParam("description") String description,
-            @RequestParam("file") MultipartFile file,
+            @RequestParam("url") String url,
             @RequestHeader("X-User-Id") UUID uploaderId) {
 
         User uploader = userRepository.findById(uploaderId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (uploader.getRole() != UserRole.ADMIN) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can upload documents.");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can manage the library.");
         }
 
-        try {
-            LibraryDocumentDTO doc = libraryService.uploadDocument(title, description, file, uploader);
-            return ResponseEntity.ok(doc);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
-        }
+        LibraryDocumentDTO doc = libraryService.addLink(title, url, uploader);
+        return ResponseEntity.ok(doc);
     }
 
     @DeleteMapping("/{id}")
@@ -76,7 +71,8 @@ public class LibraryController {
 
             if (resource.exists() || resource.isReadable()) {
                 return ResponseEntity.ok()
-                        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"")
+                        .header(HttpHeaders.CONTENT_DISPOSITION,
+                                "attachment; filename=\"" + resource.getFilename() + "\"")
                         .body(resource);
             } else {
                 return ResponseEntity.notFound().build();

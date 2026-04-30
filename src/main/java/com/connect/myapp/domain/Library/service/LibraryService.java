@@ -29,29 +29,14 @@ public class LibraryService {
         }
     }
 
-    public LibraryDocumentDTO uploadDocument(String title, String description, MultipartFile file, User uploader) {
-        try {
-            if (!Files.exists(root)) {
-                init();
-            }
-
-            String filename = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-            Files.copy(file.getInputStream(), this.root.resolve(filename));
-
-            LibraryDocument doc = LibraryDocument.builder()
-                    .title(title)
-                    .description(description)
-                    .fileName(file.getOriginalFilename())
-                    .fileUrl("/api/library/download/" + filename)
-                    .fileType(file.getContentType())
-                    .fileSize(file.getSize())
-                    .uploader(uploader)
-                    .build();
-
-            return mapToDTO(libraryRepository.save(doc));
-        } catch (Exception e) {
-            throw new RuntimeException("Could not store the file. Error: " + e.getMessage());
-        }
+    public LibraryDocumentDTO addLink(String title, String url, User uploader) {
+        LibraryDocument doc = LibraryDocument.builder()
+                .title(title)
+                .fileUrl(url)
+                .fileType("URL")
+                .uploader(uploader)
+                .build();
+        return mapToDTO(libraryRepository.save(doc));
     }
 
     public List<LibraryDocumentDTO> getAllDocuments() {

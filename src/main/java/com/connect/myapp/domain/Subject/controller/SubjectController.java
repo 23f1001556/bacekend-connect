@@ -34,7 +34,7 @@ public class SubjectController {
      * Enroll a user in a subject.
      */
     @PostMapping("/enroll")
-    public ResponseEntity<UserSubject> enroll(@RequestParam UUID userId, @RequestParam AllSubject subject) {
+    public ResponseEntity<UserSubject> enroll(@RequestParam UUID userId, @RequestParam String subject) {
         return ResponseEntity.ok(subjectService.enrollUserInSubject(userId, subject));
     }
 

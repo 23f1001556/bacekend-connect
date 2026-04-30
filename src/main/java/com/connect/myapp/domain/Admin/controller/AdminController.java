@@ -126,7 +126,7 @@ public class AdminController {
     @PostMapping("/subjects")
     public ResponseEntity<Void> addSubject(
             @RequestHeader("X-User-Id") UUID adminId,
-            @RequestParam com.connect.myapp.domain.Subject.entity.enums.AllSubject name) {
+            @RequestParam String name) {
         adminService.addMasterSubject(adminId, name);
         return ResponseEntity.ok().build();
     }
@@ -166,9 +166,10 @@ public class AdminController {
             String email = principal.getAttribute("email");
             // Find user by email (not just admin)
             com.connect.myapp.domain.Users.entity.User user = adminService.getUserByEmail(email);
-            if (user != null) userId = user.getId();
+            if (user != null)
+                userId = user.getId();
         }
-        
+
         adminService.logActivity(userId, path, action);
         return ResponseEntity.ok().build();
     }

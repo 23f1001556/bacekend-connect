@@ -24,11 +24,12 @@ public class SecurityConfig {
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
     private String frontendUrl;
 
-    public SecurityConfig(UserService userService, UserRepository userRepository, 
-                         @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
+    public SecurityConfig(UserService userService, UserRepository userRepository,
+            @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
         this.userService = userService;
         this.userRepository = userRepository;
-        this.frontendUrl = (frontendUrl == null || frontendUrl.trim().isEmpty()) ? "http://localhost:3000" : frontendUrl.trim();
+        this.frontendUrl = (frontendUrl == null || frontendUrl.trim().isEmpty()) ? "http://localhost:3000"
+                : frontendUrl.trim();
     }
 
     @Bean

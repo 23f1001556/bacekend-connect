@@ -25,14 +25,23 @@ public class SubjectResourceController {
     @PostMapping("/{subject}")
     public ResponseEntity<SubjectResourceDTO> addResource(
             @RequestHeader("X-User-Id") UUID userId,
-            @PathVariable AllSubject subject,
+            @PathVariable String subject,
             @RequestBody SubjectResourceDTO dto) {
+        // Find by name (could be Enum name or custom string)
+        com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectEnum = null;
+        try {
+            subjectEnum = com.connect.myapp.domain.Subject.entity.enums.AllSubject.valueOf(subject.toUpperCase());
+        } catch (Exception e) {
+            // Not a system enum, handle as custom string in service if needed
+        }
+        
+        // Use a new service method that accepts String
         return ResponseEntity.ok(resourceService.createResource(userId, subject, dto));
     }
 
     /** Get all resources for a specific subject. */
     @GetMapping("/{subject}")
-    public ResponseEntity<List<SubjectResourceDTO>> getResources(@PathVariable AllSubject subject) {
+    public ResponseEntity<List<SubjectResourceDTO>> getResources(@PathVariable String subject) {
         return ResponseEntity.ok(resourceService.getResourcesBySubject(subject));
     }
 
@@ -43,7 +52,7 @@ public class SubjectResourceController {
         List<SubjectResourceDTO> resources = resourceService.getPublicResourcesByShareToken(shareToken);
         
         java.util.Map<String, Object> response = new java.util.HashMap<>();
-        response.put("subjectName", subject.getName().name());
+        response.put("subjectName", subject.getName());
         response.put("resources", resources);
         
         return ResponseEntity.ok(response);

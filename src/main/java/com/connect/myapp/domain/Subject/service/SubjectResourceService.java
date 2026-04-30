@@ -40,7 +40,7 @@ public class SubjectResourceService {
         this.userRepository = userRepository;
     }
 
-    public SubjectResourceDTO createResource(UUID userId, AllSubject subjectName, SubjectResourceDTO dto) {
+    public SubjectResourceDTO createResource(UUID userId, String subjectName, SubjectResourceDTO dto) {
         User author = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -98,7 +98,7 @@ public class SubjectResourceService {
         resourceRepository.flush();
     }
 
-    public List<SubjectResourceDTO> getResourcesBySubject(AllSubject subjectName) {
+    public List<SubjectResourceDTO> getResourcesBySubject(String subjectName) {
         Subject subject = subjectRepository.findByName(subjectName)
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
 

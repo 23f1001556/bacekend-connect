@@ -132,12 +132,12 @@ public class AdminService {
     /**
      * Add a new master subject to the system.
      */
-    public void addMasterSubject(UUID adminId, com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectEnum) {
+    public void addMasterSubject(UUID adminId, String subjectName) {
         validateAdmin(adminId);
-        if (subjectRepository.findByName(subjectEnum).isEmpty()) {
+        if (subjectRepository.findByName(subjectName).isEmpty()) {
             com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject
                     .builder()
-                    .name(subjectEnum)
+                    .name(subjectName)
                     .build();
             subjectRepository.save(subject);
         }
