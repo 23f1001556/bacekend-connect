@@ -272,6 +272,17 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    @Transactional(readOnly = true)
+    public List<UserPortfolioDTO> getAllDirectoryUsers() {
+        return userRepository.findAll().stream()
+                .map(userMapper::toPortfolioDTO)
+                .collect(Collectors.toList());
+    }
+
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
     public List<User> searchUsers(String query) {
         return userRepository
                 .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query,

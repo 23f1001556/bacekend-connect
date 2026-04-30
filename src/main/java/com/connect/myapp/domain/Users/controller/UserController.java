@@ -142,6 +142,14 @@ public class UserController {
     }
 
     /**
+     * Get all users for the community directory.
+     */
+    @GetMapping("/directory/all")
+    public ResponseEntity<List<UserPortfolioDTO>> getAllDirectoryUsers() {
+        return ResponseEntity.ok(userService.getAllDirectoryUsers());
+    }
+
+    /**
      * Check if username is available.
      */
     @GetMapping("/check-username")
