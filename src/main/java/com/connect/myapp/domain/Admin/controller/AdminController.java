@@ -152,4 +152,24 @@ public class AdminController {
         adminService.deleteAnySubjectResource(actorId, resourceId);
         return ResponseEntity.noContent().build();
     }
+
+    /**
+     * Log user activity.
+     */
+    @PostMapping("/track")
+    public ResponseEntity<Void> trackActivity(
+            @AuthenticationPrincipal OAuth2User principal,
+            @RequestParam String path,
+            @RequestParam String action) {
+        UUID userId = null;
+        if (principal != null) {
+            String email = principal.getAttribute("email");
+            // Find user by email (not just admin)
+            com.connect.myapp.domain.Users.entity.User user = adminService.getUserByEmail(email);
+            if (user != null) userId = user.getId();
+        }
+        
+        adminService.logActivity(userId, path, action);
+        return ResponseEntity.ok().build();
+    }
 }

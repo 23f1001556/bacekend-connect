@@ -30,17 +30,29 @@ public class AdminService {
     private final com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository;
     private final AnnouncementRepository announcementRepository;
 
+    private final com.connect.myapp.domain.Admin.repository.SystemActivityRepository systemActivityRepository;
+
     @Autowired
     public AdminService(UserRepository userRepository,
             com.connect.myapp.domain.Subject.Repository.SubjectRepository subjectRepository,
             com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
             com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository,
-            AnnouncementRepository announcementRepository) {
+            AnnouncementRepository announcementRepository,
+            com.connect.myapp.domain.Admin.repository.SystemActivityRepository systemActivityRepository) {
         this.userRepository = userRepository;
         this.subjectRepository = subjectRepository;
         this.socialLinkRepository = socialLinkRepository;
         this.subjectResourceRepository = subjectResourceRepository;
         this.announcementRepository = announcementRepository;
+        this.systemActivityRepository = systemActivityRepository;
+    }
+
+    public void logActivity(UUID userId, String path, String action) {
+        systemActivityRepository.save(com.connect.myapp.domain.Admin.entity.SystemActivity.builder()
+                .userId(userId)
+                .path(path)
+                .action(action)
+                .build());
     }
 
     /**
@@ -154,6 +166,10 @@ public class AdminService {
                 .orElse(null);
     }
 
+    public User getUserByEmail(String email) {
+        return userRepository.findByEmail(email).orElse(null);
+    }
+
     public User getUserById(UUID id) {
         return userRepository.findById(id).orElse(null);
     }
@@ -178,10 +194,21 @@ public class AdminService {
                 .collect(Collectors.groupingBy(User::getState, Collectors.counting()));
         stats.put("stateBreakdown", stateStats);
 
+        // Count by City
+        Map<String, Long> cityStats = allUsers.stream()
+                .filter(u -> u.getCity() != null)
+                .collect(Collectors.groupingBy(User::getCity, Collectors.counting()));
+        stats.put("cityBreakdown", cityStats);
+
         // Professional vs Normal
         long professionalCount = allUsers.stream().filter(User::isProfessional).count();
         stats.put("professionalCount", professionalCount);
         stats.put("normalCount", allUsers.size() - professionalCount);
+
+        // Activity Stats
+        stats.put("pageVisits", systemActivityRepository.countByPath());
+        stats.put("monthlyVisits", systemActivityRepository.countByMonth());
+        stats.put("hourlyVisits", systemActivityRepository.countByHour());
 
         return stats;
     }
