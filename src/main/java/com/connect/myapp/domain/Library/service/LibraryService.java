@@ -1,0 +1,95 @@
+package com.connect.myapp.domain.Library.service;
+
+import com.connect.myapp.domain.Library.dto.LibraryDocumentDTO;
+import com.connect.myapp.domain.Library.entity.LibraryDocument;
+import com.connect.myapp.domain.Library.repository.LibraryRepository;
+import com.connect.myapp.domain.Users.entity.User;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class LibraryService {
+
+    private final LibraryRepository libraryRepository;
+    private final Path root = Paths.get("uploads/library");
+
+    public void init() {
+        try {
+            Files.createDirectories(root);
+        } catch (IOException e) {
+            throw new RuntimeException("Could not initialize folder for upload!");
+        }
+    }
+
+    public LibraryDocumentDTO uploadDocument(String title, String description, MultipartFile file, User uploader) {
+        try {
+            if (!Files.exists(root)) {
+                init();
+            }
+
+            String filename = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+            Files.copy(file.getInputStream(), this.root.resolve(filename));
+
+            LibraryDocument doc = LibraryDocument.builder()
+                    .title(title)
+                    .description(description)
+                    .fileName(file.getOriginalFilename())
+                    .fileUrl("/api/library/download/" + filename)
+                    .fileType(file.getContentType())
+                    .fileSize(file.getSize())
+                    .uploader(uploader)
+                    .build();
+
+            return mapToDTO(libraryRepository.save(doc));
+        } catch (Exception e) {
+            throw new RuntimeException("Could not store the file. Error: " + e.getMessage());
+        }
+    }
+
+    public List<LibraryDocumentDTO> getAllDocuments() {
+        return libraryRepository.findAll().stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public void deleteDocument(Long id) {
+        LibraryDocument doc = libraryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Document not found"));
+        
+        // Delete file from filesystem
+        try {
+            String filename = doc.getFileUrl().substring(doc.getFileUrl().lastIndexOf("/") + 1);
+            Files.deleteIfExists(this.root.resolve(filename));
+        } catch (IOException e) {
+            // Log error but continue deleting from DB
+        }
+        
+        libraryRepository.delete(doc);
+    }
+
+    public Path getFile(String filename) {
+        return root.resolve(filename);
+    }
+
+    private LibraryDocumentDTO mapToDTO(LibraryDocument doc) {
+        return LibraryDocumentDTO.builder()
+                .id(doc.getId())
+                .title(doc.getTitle())
+                .description(doc.getDescription())
+                .fileUrl(doc.getFileUrl())
+                .fileName(doc.getFileName())
+                .fileType(doc.getFileType())
+                .fileSize(doc.getFileSize())
+                .uploaderName(doc.getUploader().getFirstName() + " " + doc.getUploader().getLastName())
+                .createdAt(doc.getCreatedAt())
+                .build();
+    }
+}

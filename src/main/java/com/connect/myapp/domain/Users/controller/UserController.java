@@ -68,7 +68,7 @@ public class UserController {
         String email = principal.getAttribute("email");
         User user = userService.getUserByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        
+
         User updatedUser = userService.updateProfile(user.getId(), updateDTO);
         return ResponseEntity.ok(userMapper.toPortfolioDTO(updatedUser));
     }
@@ -80,7 +80,7 @@ public class UserController {
     public ResponseEntity<String> uploadProfilePic(
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
             @RequestParam("file") MultipartFile file) {
-        
+
         if (principal == null || file.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
@@ -92,7 +92,7 @@ public class UserController {
 
             String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
             Path uploadPath = Paths.get("uploads");
-            
+
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
@@ -102,14 +102,15 @@ public class UserController {
 
             // Construct URL (serving via WebConfig resource handler)
             String fileUrl = "/uploads/" + fileName;
-            
+
             // Save to user profile
             user.setProfilePicUrl(fileUrl);
             userService.saveRawUser(user);
 
             return ResponseEntity.ok(fileUrl);
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to upload image: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Failed to upload image: " + e.getMessage());
         }
     }
 
@@ -150,11 +151,12 @@ public class UserController {
      * Get currently logged in user.
      */
     @GetMapping("/me")
-    public ResponseEntity<UserPortfolioDTO> getMe(@org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal) {
+    public ResponseEntity<UserPortfolioDTO> getMe(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal) {
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        
+
         String email = principal.getAttribute("email");
         return userService.getUserByEmail(email)
                 .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
@@ -169,6 +171,7 @@ public class UserController {
                     return ResponseEntity.ok(partialDto);
                 });
     }
+
     @GetMapping("/save-profile")
     public void saveProfile(
             @RequestParam String academic_level,
@@ -177,7 +180,7 @@ public class UserController {
             @RequestParam(required = false) java.util.Set<String> subjects,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
-        
+
         if (principal == null) {
             response.sendRedirect(frontendUrl + "/");
             return;
@@ -192,9 +195,9 @@ public class UserController {
         java.util.Optional<User> userOpt = userService.getUserByEmail(email);
         if (userOpt.isEmpty()) {
             try {
-                com.connect.myapp.domain.Users.entity.enums.AcademicLevel level = 
-                    com.connect.myapp.domain.Users.entity.enums.AcademicLevel.valueOf(academic_level.toUpperCase());
-                
+                com.connect.myapp.domain.Users.entity.enums.AcademicLevel level = com.connect.myapp.domain.Users.entity.enums.AcademicLevel
+                        .valueOf(academic_level.toUpperCase());
+
                 UserRegistrationDTO regDto = UserRegistrationDTO.builder()
                         .email(email)
                         .firstName(firstName)
