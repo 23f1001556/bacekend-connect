@@ -107,6 +107,20 @@ public class SubjectResourceService {
                 .collect(Collectors.toList());
     }
 
+    public List<SubjectResourceDTO> getPublicResourcesByShareToken(String shareToken) {
+        Subject subject = subjectRepository.findByShareToken(shareToken)
+                .orElseThrow(() -> new RuntimeException("Subject not found"));
+
+        return resourceRepository.findBySubject(subject).stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    public Subject getSubjectByShareToken(String shareToken) {
+        return subjectRepository.findByShareToken(shareToken)
+                .orElseThrow(() -> new RuntimeException("Subject not found"));
+    }
+
     public void vote(UUID userId, Long resourceId, int voteValue) {
         if (voteValue != 1 && voteValue != -1) {
             throw new RuntimeException("Invalid vote value");

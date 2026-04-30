@@ -19,4 +19,14 @@ public class Subject {
     @Enumerated(EnumType.STRING)
     @Column(unique = true, nullable = false)
     private AllSubject name;
+
+    @Column(unique = true)
+    private String shareToken;
+    
+    @PrePersist
+    public void generateToken() {
+        if (shareToken == null) {
+            shareToken = java.util.UUID.randomUUID().toString();
+        }
+    }
 }

@@ -36,6 +36,19 @@ public class SubjectResourceController {
         return ResponseEntity.ok(resourceService.getResourcesBySubject(subject));
     }
 
+    /** Publicly get resources for a flow by share token. */
+    @GetMapping("/public/share/{shareToken}")
+    public ResponseEntity<java.util.Map<String, Object>> getPublicFlow(@PathVariable String shareToken) {
+        com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = resourceService.getSubjectByShareToken(shareToken);
+        List<SubjectResourceDTO> resources = resourceService.getPublicResourcesByShareToken(shareToken);
+        
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("subjectName", subject.getName().name());
+        response.put("resources", resources);
+        
+        return ResponseEntity.ok(response);
+    }
+
     /** Update a resource (owner or admin/moderator only). */
     @PutMapping("/{resourceId}")
     public ResponseEntity<SubjectResourceDTO> updateResource(

@@ -123,11 +123,18 @@ public class SubjectService {
      */
     public void seedSubjects() {
         for (AllSubject subjectEnum : AllSubject.values()) {
-            if (subjectRepository.findByName(subjectEnum).isEmpty()) {
+            java.util.Optional<Subject> existing = subjectRepository.findByName(subjectEnum);
+            if (existing.isEmpty()) {
                 Subject subject = Subject.builder()
                         .name(subjectEnum)
                         .build();
                 subjectRepository.save(subject);
+            } else {
+                Subject subject = existing.get();
+                if (subject.getShareToken() == null) {
+                    subject.setShareToken(java.util.UUID.randomUUID().toString());
+                    subjectRepository.save(subject);
+                }
             }
         }
     }

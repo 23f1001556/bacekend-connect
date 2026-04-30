@@ -10,4 +10,5 @@ import java.util.Optional;
 @Repository
 public interface SubjectRepository extends JpaRepository<Subject, Long> {
     Optional<Subject> findByName(AllSubject name);
+    Optional<Subject> findByShareToken(String shareToken);
 }
