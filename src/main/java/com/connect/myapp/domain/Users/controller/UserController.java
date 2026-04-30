@@ -129,19 +129,6 @@ public class UserController {
     }
 
     /**
-     * Filter users by state or subject.
-     */
-    @GetMapping("/directory")
-    public ResponseEntity<List<UserPortfolioDTO>> filterUsers(
-            @RequestParam(required = false) String state,
-            @RequestParam(required = false) String subject) {
-        List<UserPortfolioDTO> results = userService.filterUsers(state, subject).stream()
-                .map(userMapper::toPortfolioDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(results);
-    }
-
-    /**
      * Get all users for the community directory.
      */
     @GetMapping("/directory/all")

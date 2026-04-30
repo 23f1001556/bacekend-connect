@@ -12,42 +12,42 @@ import java.util.stream.Collectors;
 @Component
 public class UserMapper {
 
-    public UserPortfolioDTO toPortfolioDTO(User user) {
-        if (user == null)
-            return null;
+        public UserPortfolioDTO toPortfolioDTO(User user) {
+                if (user == null)
+                        return null;
 
-        return UserPortfolioDTO.builder()
-                .id(user.getId())
-                .email(user.getEmail())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .userName(user.getUsername())
-                .bio(user.getBio())
-                .profilePicUrl(user.getProfilePicUrl())
-                .academicLevel(user.getAcademicLevel())
-                .isProfessional(user.isProfessional())
-                .state(user.getState())
-                .city(user.getCity())
-                .currentCompany(user.getCurrentCompany())
-                .currentSubjects(user.getSubjects().stream()
-                        .map(us -> new SubjectDTO(
-                                us.getSubject().getName(),
-                                us.getSubject().getName()
-                        ))
-                        .collect(Collectors.toSet()))
-                .role(user.getRole())
-                .status(user.getStatus())
-                .socialLinks(user.getSocialLinks().stream()
-                        .map(sl -> SocialLinkDTO.builder()
-                                .id(sl.getId())
-                                .platform(sl.getPlatform().name())
-                                .url(sl.getUrl())
-                                .label(sl.getLabel())
-                                .build())
-                        .collect(Collectors.toList()))
-                .skills(user.getSkills().stream()
-                        .map(sk -> new UserSkillDTO(sk.getSkill().getName(), sk.getSkill().getIcon()))
-                        .collect(Collectors.toList()))
-                .build();
-    }
+                return UserPortfolioDTO.builder()
+                                .id(user.getId())
+                                .email(user.getEmail())
+                                .firstName(user.getFirstName())
+                                .lastName(user.getLastName())
+                                .userName(user.getUsername())
+                                .bio(user.getBio())
+                                .profilePicUrl(user.getProfilePicUrl())
+                                .academicLevel(user.getAcademicLevel())
+                                .isProfessional(user.isProfessional())
+                                .state(user.getState())
+                                .city(user.getCity())
+                                .currentCompany(user.getCurrentCompany())
+                                .currentSubjects(user.getSubjects().stream()
+                                                .map(us -> new SubjectDTO(
+                                                                us.getSubject().getName(),
+                                                                us.getSubject().getName()))
+                                                .collect(Collectors.toSet()))
+                                .role(user.getRole())
+                                .status(user.getStatus())
+                                .socialLinks(user.getSocialLinks().stream()
+                                                .map(sl -> SocialLinkDTO.builder()
+                                                                .id(sl.getId())
+                                                                .platform(sl.getPlatform().name())
+                                                                .url(sl.getUrl())
+                                                                .label(sl.getLabel())
+                                                                .build())
+                                                .collect(Collectors.toList()))
+                                .skills(user.getSkills().stream()
+                                                .map(sk -> new UserSkillDTO(sk.getSkill().getName(),
+                                                                sk.getSkill().getIcon()))
+                                                .collect(Collectors.toList()))
+                                .build();
+        }
 }

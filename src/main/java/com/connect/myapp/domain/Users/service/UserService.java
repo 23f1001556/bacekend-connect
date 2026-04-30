@@ -126,18 +126,21 @@ public class UserService {
     private final com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository;
     private final com.connect.myapp.domain.Users.repository.UserSkillRepository userSkillRepository;
     private final com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository;
+    private final com.connect.myapp.domain.Users.mapper.UserMapper userMapper;
 
     @Autowired
     public UserService(UserRepository userRepository,
             SubjectService subjectService,
             com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
             com.connect.myapp.domain.Users.repository.UserSkillRepository userSkillRepository,
-            com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository) {
+            com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository,
+            com.connect.myapp.domain.Users.mapper.UserMapper userMapper) {
         this.userRepository = userRepository;
         this.subjectService = subjectService;
         this.socialLinkRepository = socialLinkRepository;
         this.userSkillRepository = userSkillRepository;
         this.skillRepository = skillRepository;
+        this.userMapper = userMapper;
     }
 
     public User registerUser(UserRegistrationDTO registrationDTO) {
@@ -274,7 +277,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<UserPortfolioDTO> getAllDirectoryUsers() {
-        return userRepository.findAll().stream()
+        return userRepository.findAllWithDirectoryData().stream()
                 .map(userMapper::toPortfolioDTO)
                 .collect(Collectors.toList());
     }
@@ -287,19 +290,6 @@ public class UserService {
         return userRepository
                 .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query,
                         query, query);
-    }
-
-    public List<User> filterUsers(String state, String subjectName) {
-        com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectEnum = null;
-        if (subjectName != null && !subjectName.trim().isEmpty()) {
-            try {
-                subjectEnum = com.connect.myapp.domain.Subject.entity.enums.AllSubject
-                        .valueOf(subjectName.toUpperCase());
-            } catch (IllegalArgumentException e) {
-                // Ignore invalid subject names
-            }
-        }
-        return userRepository.findByStateAndSubjectFilter(state, subjectEnum);
     }
 
     public boolean isUsernameTaken(String username) {
