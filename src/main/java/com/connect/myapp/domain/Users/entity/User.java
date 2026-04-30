@@ -48,6 +48,9 @@ public class User {
     @Column(name = "profile_pic_url", length = 512)
     private String profilePicUrl;
 
+    @Column(name = "resume_url", length = 512)
+    private String resumeUrl;
+
     @Column(name = "first_name")
     private String firstName;
 

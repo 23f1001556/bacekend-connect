@@ -25,6 +25,7 @@ public class UserPortfolioDTO {
     private String userName;
     private String bio;
     private String profilePicUrl;
+    private String resumeUrl;
 
     private AcademicLevel academicLevel;
     

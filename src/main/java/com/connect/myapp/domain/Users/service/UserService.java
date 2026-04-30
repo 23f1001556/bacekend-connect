@@ -212,6 +212,10 @@ public class UserService {
             user.setBio(updateDTO.getBio());
         if (updateDTO.getProfilePicUrl() != null)
             user.setProfilePicUrl(updateDTO.getProfilePicUrl());
+        if (updateDTO.getResumeUrl() != null)
+            user.setResumeUrl(updateDTO.getResumeUrl());
+        else
+            user.setResumeUrl(null); // allow clearing the resume link
         if (updateDTO.getAcademicLevel() != null)
             user.setAcademicLevel(updateDTO.getAcademicLevel());
         if (updateDTO.getState() != null)
