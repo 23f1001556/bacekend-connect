@@ -1,5 +1,6 @@
 package com.connect.myapp.domain.Users.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.connect.myapp.domain.Skills.dto.UserSkillDTO;
 import com.connect.myapp.domain.Subject.dto.SubjectDTO;
 import com.connect.myapp.domain.Users.entity.enums.AcademicLevel;
@@ -26,6 +27,8 @@ public class UserPortfolioDTO {
     private String profilePicUrl;
 
     private AcademicLevel academicLevel;
+    
+    @JsonProperty("isProfessional")
     private boolean isProfessional;
 
     private String state;

@@ -32,7 +32,7 @@ public class UserMapper {
                 .currentSubjects(user.getSubjects().stream()
                         .map(us -> new SubjectDTO(
                                 us.getSubject().getName().name(),
-                                us.getSubject().getName().name() // For now using enum name as subject name
+                                us.getSubject().getName().getLabel()
                         ))
                         .collect(Collectors.toSet()))
                 .role(user.getRole())

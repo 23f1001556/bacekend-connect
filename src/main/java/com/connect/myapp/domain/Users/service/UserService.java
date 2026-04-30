@@ -262,6 +262,13 @@ public class UserService {
             user.setSkills(newSkills);
         }
 
+        // Update Subjects
+        if (updateDTO.getCurrentSubjects() != null) {
+            subjectService.syncUserSubjects(user, updateDTO.getCurrentSubjects().stream()
+                    .map(com.connect.myapp.domain.Subject.dto.SubjectDTO::getSubjectCode)
+                    .collect(java.util.stream.Collectors.toSet()));
+        }
+
         return userRepository.save(user);
     }
 

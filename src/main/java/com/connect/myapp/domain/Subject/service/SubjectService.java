@@ -66,6 +66,24 @@ public class SubjectService {
     }
 
     /**
+     * Synchronize a user's subjects with a new set.
+     * This will remove subjects not in the new set and add missing ones.
+     */
+    public void syncUserSubjects(User user, java.util.Set<String> subjectCodes) {
+        // Remove subjects not in the new set
+        List<UserSubject> currentUserSubjects = userSubjectRepository.findByUser(user);
+        for (UserSubject us : currentUserSubjects) {
+            String code = us.getSubject().getName().name();
+            if (subjectCodes == null || !subjectCodes.contains(code)) {
+                userSubjectRepository.delete(us);
+            }
+        }
+
+        // Add subjects in the new set that aren't already present
+        enrollUserInSubjects(user, subjectCodes);
+    }
+
+    /**
      * Get all available subjects.
      */
     public List<Subject> getAllSubjects() {
