@@ -68,7 +68,7 @@ public class SecurityConfig {
                 if (user.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN) {
                     response.sendRedirect(frontendUrl + "/admin/dashboard");
                 } else {
-                    response.sendRedirect(frontendUrl + "/dashboard");
+                    response.sendRedirect(frontendUrl + "/dashboard/users/flow");
                 }
             }
         };

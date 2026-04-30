@@ -218,7 +218,6 @@ public class UserController {
                 return;
             }
         }
-        
-        response.sendRedirect(frontendUrl + "/dashboard");
+        response.sendRedirect(frontendUrl + "/dashboard/users/flow");
     }
 }
