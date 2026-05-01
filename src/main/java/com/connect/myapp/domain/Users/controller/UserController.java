@@ -199,35 +199,42 @@ public class UserController {
         String picture = principal.getAttribute("picture");
 
         java.util.Optional<User> userOpt = userService.getUserByEmail(email);
-        if (userOpt.isEmpty()) {
-            try {
-                AcademicLevel level = AcademicLevel.valueOf(academic_level.toUpperCase());
+        AcademicLevel level;
+        try {
+            level = AcademicLevel.valueOf(academic_level.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            response.sendRedirect(frontendUrl + "/onboarding?error=invalid_academic_level");
+            return;
+        }
 
-                UserRegistrationDTO regDto = UserRegistrationDTO.builder()
-                        .email(email)
-                        .firstName(firstName)
-                        .lastName(lastName)
-                        .providerId(providerId)
-                        .authProvider("GOOGLE")
-                        .academicLevel(level)
-                        .state(state)
-                        .city(city)
-                        .linkedin(linkedin)
-                        .github(github)
-                        .instagram(instagram)
-                        .website(website)
-                        .profilePicUrl(picture)
-                        .build();
-                userService.registerUser(regDto);
-            } catch (IllegalArgumentException e) {
-                // Invalid academic level provided
-                response.sendRedirect(frontendUrl + "/onboarding?error=invalid_academic_level");
-                return;
-            } catch (RuntimeException e) {
-                // Domain validation failed or other runtime error
-                response.sendRedirect(frontendUrl + "/?error=registration_failed");
-                return;
-            }
+        if (userOpt.isEmpty()) {
+            UserRegistrationDTO regDto = UserRegistrationDTO.builder()
+                    .email(email)
+                    .firstName(firstName)
+                    .lastName(lastName)
+                    .providerId(providerId)
+                    .authProvider("GOOGLE")
+                    .academicLevel(level)
+                    .state(state)
+                    .city(city)
+                    .linkedin(linkedin)
+                    .github(github)
+                    .instagram(instagram)
+                    .website(website)
+                    .profilePicUrl(picture)
+                    .build();
+            userService.registerUser(regDto);
+        } else {
+            // Update existing user with onboarding data
+            User user = userOpt.get();
+            UserPortfolioDTO updateDTO = userMapper.toPortfolioDTO(user);
+            updateDTO.setAcademicLevel(level);
+            updateDTO.setState(state);
+            updateDTO.setCity(city);
+            
+            // Note: We might want to preserve existing social links or update them.
+            // For simplicity in onboarding, we'll assume these are the primary ones.
+            userService.updateProfile(user.getId(), updateDTO);
         }
         response.sendRedirect(frontendUrl + "/dashboard/users/flow");
     }

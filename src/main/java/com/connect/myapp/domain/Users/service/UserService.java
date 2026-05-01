@@ -245,6 +245,10 @@ public class UserService {
 
         if (updateDTO.getBio() != null)
             user.setBio(updateDTO.getBio());
+        if (updateDTO.getFirstName() != null)
+            user.setFirstName(updateDTO.getFirstName());
+        if (updateDTO.getLastName() != null)
+            user.setLastName(updateDTO.getLastName());
         if (updateDTO.getProfilePicUrl() != null)
             user.setProfilePicUrl(updateDTO.getProfilePicUrl());
         if (updateDTO.getResumeUrl() != null)
