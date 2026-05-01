@@ -91,17 +91,28 @@ public class AnnouncementService {
 
     public void cleanupAnnouncements(UUID userId, String olderThan) {
         validateAdmin(userId);
-        
+
         java.time.LocalDateTime cutoffDate = java.time.LocalDateTime.now();
         switch (olderThan) {
-            case "1w": cutoffDate = cutoffDate.minusWeeks(1); break;
-            case "1m": cutoffDate = cutoffDate.minusMonths(1); break;
-            case "3m": cutoffDate = cutoffDate.minusMonths(3); break;
-            case "6m": cutoffDate = cutoffDate.minusMonths(6); break;
-            case "1y": cutoffDate = cutoffDate.minusYears(1); break;
-            default: throw new IllegalArgumentException("Invalid olderThan value: " + olderThan);
+            case "1w":
+                cutoffDate = cutoffDate.minusWeeks(1);
+                break;
+            case "1m":
+                cutoffDate = cutoffDate.minusMonths(1);
+                break;
+            case "3m":
+                cutoffDate = cutoffDate.minusMonths(3);
+                break;
+            case "6m":
+                cutoffDate = cutoffDate.minusMonths(6);
+                break;
+            case "1y":
+                cutoffDate = cutoffDate.minusYears(1);
+                break;
+            default:
+                throw new IllegalArgumentException("Invalid olderThan value: " + olderThan);
         }
-        
+
         announcementRepository.deleteByCreatedAtBefore(cutoffDate);
     }
 
@@ -115,11 +126,11 @@ public class AnnouncementService {
                 () -> likeRepository.save(com.connect.myapp.domain.Announcements.entity.AnnouncementLike.builder()
                         .announcement(announcement)
                         .user(user)
-                        .build())
-        );
+                        .build()));
     }
 
-    public com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO addComment(UUID userId, UUID announcementId, String content) {
+    public com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO addComment(UUID userId,
+            UUID announcementId, String content) {
         User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
                 .orElseThrow(() -> new RuntimeException("Announcement not found"));
@@ -131,7 +142,8 @@ public class AnnouncementService {
             }
         });
 
-        com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = com.connect.myapp.domain.Announcements.entity.AnnouncementComment.builder()
+        com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = com.connect.myapp.domain.Announcements.entity.AnnouncementComment
+                .builder()
                 .announcement(announcement)
                 .user(user)
                 .content(content)
@@ -151,7 +163,8 @@ public class AnnouncementService {
     }
 
     public void deleteComment(UUID userId, UUID commentId) {
-        com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = commentRepository.findById(commentId)
+        com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = commentRepository
+                .findById(commentId)
                 .orElseThrow(() -> new RuntimeException("Comment not found"));
         User user = validateUserExists(userId);
 
@@ -199,17 +212,19 @@ public class AnnouncementService {
         }
 
         if (announcement.getComments() != null) {
-            commentDTOs = announcement.getComments().stream().map(c -> com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO.builder()
-                    .id(c.getId())
-                    .authorId(c.getUser().getId())
-                    .authorName(c.getUser().getFirstName() + " " + c.getUser().getLastName())
-                    .authorCollegeId(c.getUser().getCollegeId())
-                    .authorImage(c.getUser().getProfilePicUrl())
-                    .content(c.getContent())
-                    .createdAt(c.getCreatedAt())
-                    .build()
-            ).sorted(java.util.Comparator.comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt))
-            .collect(Collectors.toList());
+            commentDTOs = announcement.getComments().stream()
+                    .map(c -> com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO.builder()
+                            .id(c.getId())
+                            .authorId(c.getUser().getId())
+                            .authorName(c.getUser().getFirstName() + " " + c.getUser().getLastName())
+                            .authorCollegeId(c.getUser().getCollegeId())
+                            .authorImage(c.getUser().getProfilePicUrl())
+                            .content(c.getContent())
+                            .createdAt(c.getCreatedAt())
+                            .build())
+                    .sorted(java.util.Comparator
+                            .comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt))
+                    .collect(Collectors.toList());
         }
 
         return AnnouncementDTO.builder()
