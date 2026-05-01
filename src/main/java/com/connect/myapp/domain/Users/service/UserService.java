@@ -214,11 +214,11 @@ public class UserService {
     }
 
     public Optional<User> getUserByUsername(String username) {
-        return userRepository.findByUsernameAndStatus(username, UserStatus.ACTIVE);
+        return userRepository.findByUsername(username);
     }
 
     public Optional<User> getUserByEmail(String email) {
-        return userRepository.findByEmailAndStatus(email, UserStatus.ACTIVE);
+        return userRepository.findByEmail(email);
     }
 
     private String determineIcon(String skillName) {

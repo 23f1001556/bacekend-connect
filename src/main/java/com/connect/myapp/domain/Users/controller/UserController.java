@@ -54,6 +54,8 @@ public class UserController {
     @GetMapping("/profile/{username}")
     public ResponseEntity<UserPortfolioDTO> getProfile(@PathVariable String username) {
         return userService.getUserByUsername(username)
+                .filter(user -> user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DELETED && 
+                               user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DEACTIVATED)
                 .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -157,6 +159,8 @@ public class UserController {
 
         String email = principal.getAttribute("email");
         return userService.getUserByEmail(email)
+                .filter(user -> user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DELETED && 
+                               user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DEACTIVATED)
                 .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
                 .orElseGet(() -> {
                     // If user is logged in but not in DB yet, return Google data to help frontend
@@ -170,7 +174,7 @@ public class UserController {
                 });
     }
 
-    @GetMapping(\"/save-profile\")
+    @GetMapping("/save-profile")
     public void saveProfile(
             @RequestParam String academic_level,
             @RequestParam(required = false) String state,
@@ -182,15 +186,15 @@ public class UserController {
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
 
         if (principal == null) {
-            response.sendRedirect(frontendUrl + \"/\");
+            response.sendRedirect(frontendUrl + "/");
             return;
         }
 
-        String email = principal.getAttribute(\"email\");
-        String firstName = principal.getAttribute(\"given_name\");
-        String lastName = principal.getAttribute(\"family_name\");
-        String providerId = principal.getAttribute(\"sub\");
-        String picture = principal.getAttribute(\"picture\");
+        String email = principal.getAttribute("email");
+        String firstName = principal.getAttribute("given_name");
+        String lastName = principal.getAttribute("family_name");
+        String providerId = principal.getAttribute("sub");
+        String picture = principal.getAttribute("picture");
 
         java.util.Optional<User> userOpt = userService.getUserByEmail(email);
         if (userOpt.isEmpty()) {
@@ -203,7 +207,7 @@ public class UserController {
                         .firstName(firstName)
                         .lastName(lastName)
                         .providerId(providerId)
-                        .authProvider(\"GOOGLE\")
+                        .authProvider("GOOGLE")
                         .academicLevel(level)
                         .state(state)
                         .city(city)
