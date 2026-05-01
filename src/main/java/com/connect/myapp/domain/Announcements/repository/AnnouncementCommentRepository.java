@@ -11,4 +11,5 @@ import java.util.UUID;
 @Repository
 public interface AnnouncementCommentRepository extends JpaRepository<AnnouncementComment, UUID> {
     List<AnnouncementComment> findByAnnouncementOrderByCreatedAtAsc(Announcement announcement);
+    java.util.Optional<AnnouncementComment> findFirstByUserOrderByCreatedAtDesc(com.connect.myapp.domain.Users.entity.User user);
 }

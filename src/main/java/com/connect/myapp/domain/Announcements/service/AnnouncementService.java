@@ -123,6 +123,13 @@ public class AnnouncementService {
         Announcement announcement = announcementRepository.findById(announcementId)
                 .orElseThrow(() -> new RuntimeException("Announcement not found"));
 
+        // Rate Limiting: 10 seconds between comments
+        commentRepository.findFirstByUserOrderByCreatedAtDesc(user).ifPresent(lastComment -> {
+            if (lastComment.getCreatedAt().plusSeconds(10).isAfter(java.time.LocalDateTime.now())) {
+                throw new RuntimeException("Slow down! Please wait 10 seconds between comments.");
+            }
+        });
+
         com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = com.connect.myapp.domain.Announcements.entity.AnnouncementComment.builder()
                 .announcement(announcement)
                 .user(user)
