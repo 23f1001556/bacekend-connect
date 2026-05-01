@@ -82,6 +82,22 @@ public class AnnouncementService {
         announcementRepository.deleteById(announcementId);
     }
 
+    public void cleanupAnnouncements(UUID userId, String olderThan) {
+        validateModeratorOrAdmin(userId);
+        
+        java.time.LocalDateTime cutoffDate = java.time.LocalDateTime.now();
+        switch (olderThan) {
+            case "1w": cutoffDate = cutoffDate.minusWeeks(1); break;
+            case "1m": cutoffDate = cutoffDate.minusMonths(1); break;
+            case "3m": cutoffDate = cutoffDate.minusMonths(3); break;
+            case "6m": cutoffDate = cutoffDate.minusMonths(6); break;
+            case "1y": cutoffDate = cutoffDate.minusYears(1); break;
+            default: throw new IllegalArgumentException("Invalid olderThan value: " + olderThan);
+        }
+        
+        announcementRepository.deleteByCreatedAtBefore(cutoffDate);
+    }
+
     private User validateUserExists(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));

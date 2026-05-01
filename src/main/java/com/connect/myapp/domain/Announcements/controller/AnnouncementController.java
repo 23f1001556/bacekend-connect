@@ -63,4 +63,16 @@ public class AnnouncementController {
         announcementService.deleteAnnouncement(userId, id);
         return ResponseEntity.noContent().build();
     }
+
+    /**
+     * Bulk delete announcements older than a specific date.
+     * Restricted to Moderators or Admins.
+     */
+    @DeleteMapping("/cleanup")
+    public ResponseEntity<Void> cleanupAnnouncements(
+            @RequestHeader("X-User-Id") UUID userId,
+            @RequestParam String olderThan) {
+        announcementService.cleanupAnnouncements(userId, olderThan);
+        return ResponseEntity.noContent().build();
+    }
 }
