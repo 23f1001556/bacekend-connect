@@ -35,10 +35,17 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        // Parse multi-domain support
+        String[] origins = frontendUrl.split(",");
+        java.util.List<String> allowedOrigins = java.util.Arrays.stream(origins)
+                .map(String::trim)
+                .collect(java.util.stream.Collectors.toList());
+        String primaryOrigin = allowedOrigins.get(0);
+
         http
                 .cors(cors -> cors.configurationSource(request -> {
                     var config = new org.springframework.web.cors.CorsConfiguration();
-                    config.setAllowedOrigins(java.util.List.of(frontendUrl));
+                    config.setAllowedOrigins(allowedOrigins);
                     config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(java.util.List.of("*"));
                     config.setAllowCredentials(true);
@@ -48,22 +55,21 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll())
                 .oauth2Login(oauth2 -> oauth2
-                        .successHandler(oauth2AuthenticationSuccessHandler()))
-                .logout(logout -> logout.logoutSuccessUrl(frontendUrl + "/").permitAll())
-                .headers(headers -> headers.frameOptions(frame -> frame.disable())); // For H2 Console
+                        .successHandler(oauth2AuthenticationSuccessHandler(primaryOrigin)))
+                .logout(logout -> logout.logoutSuccessUrl(primaryOrigin + "/").permitAll())
+                .headers(headers -> headers.frameOptions(frame -> frame.disable()));
 
         return http.build();
     }
 
     @Bean
-    public AuthenticationSuccessHandler oauth2AuthenticationSuccessHandler() {
+    public AuthenticationSuccessHandler oauth2AuthenticationSuccessHandler(String primaryOrigin) {
         return (request, response, authentication) -> {
             OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
             String email = oAuth2User.getAttribute("email");
 
             Optional<User> existingUser = userRepository.findByEmail(email);
 
-            // Domain Restriction Check (Externalized)
             String[] domains = allowedDomains.split(",");
             boolean isAllowed = email.equalsIgnoreCase(adminEmail);
             if (!isAllowed) {
@@ -76,22 +82,19 @@ public class SecurityConfig {
             }
 
             if (!isAllowed) {
-                // Unauthorized domain - Invalidate and redirect to login with error
                 request.getSession().invalidate();
-                response.sendRedirect(frontendUrl + "/login?error=unauthorized_domain");
+                response.sendRedirect(primaryOrigin + "/login?error=unauthorized_domain");
                 return;
             }
 
             if (existingUser.isEmpty()) {
-                // First time login - Redirect to onboarding
-                response.sendRedirect(frontendUrl + "/onboarding");
+                response.sendRedirect(primaryOrigin + "/onboarding");
             } else {
                 User user = existingUser.get();
-                // Role-based redirection
                 if (user.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN) {
-                    response.sendRedirect(frontendUrl + "/admin/dashboard");
+                    response.sendRedirect(primaryOrigin + "/admin/dashboard");
                 } else {
-                    response.sendRedirect(frontendUrl + "/dashboard/users/flow");
+                    response.sendRedirect(primaryOrigin + "/dashboard/users/flow");
                 }
             }
         };
