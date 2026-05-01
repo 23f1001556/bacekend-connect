@@ -2,7 +2,9 @@ package com.connect.myapp.domain.Library.entity;
 
 import com.connect.myapp.domain.Users.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -34,6 +36,7 @@ public class LibraryDocument {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "uploader_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User uploader;
 
     private LocalDateTime createdAt;

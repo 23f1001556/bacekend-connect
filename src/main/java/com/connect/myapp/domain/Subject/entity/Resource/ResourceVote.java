@@ -4,6 +4,9 @@ import com.connect.myapp.domain.Users.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 @Entity
 @Table(name = "resource_votes", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"user_id", "resource_id"})
@@ -21,6 +24,7 @@ public class ResourceVote {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
