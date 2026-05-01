@@ -25,4 +25,10 @@ public class AnnouncementDTO {
     private AnnouncementType type;
     private AnnouncementStatus status;
     private LocalDateTime createdAt;
+    
+    private long likesCount;
+    private boolean hasLiked;
+    
+    @Builder.Default
+    private java.util.List<AnnouncementCommentDTO> comments = new java.util.ArrayList<>();
 }

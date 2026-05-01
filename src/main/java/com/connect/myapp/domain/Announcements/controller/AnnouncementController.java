@@ -25,8 +25,8 @@ public class AnnouncementController {
      * Any user can see these.
      */
     @GetMapping
-    public ResponseEntity<List<AnnouncementDTO>> getAnnouncements() {
-        return ResponseEntity.ok(announcementService.getAllActiveAnnouncements());
+    public ResponseEntity<List<AnnouncementDTO>> getAnnouncements(@RequestHeader(value = "X-User-Id", required = false) UUID userId) {
+        return ResponseEntity.ok(announcementService.getAllActiveAnnouncements(userId));
     }
 
     /**
@@ -61,6 +61,43 @@ public class AnnouncementController {
             @RequestHeader("X-User-Id") UUID userId,
             @PathVariable UUID id) {
         announcementService.deleteAnnouncement(userId, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Toggle like on an announcement.
+     */
+    @PostMapping("/{id}/like")
+    public ResponseEntity<Void> toggleLike(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable UUID id) {
+        announcementService.toggleLike(userId, id);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Add a comment to an announcement.
+     */
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO> addComment(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable UUID id,
+            @RequestBody java.util.Map<String, String> payload) {
+        String content = payload.get("content");
+        if (content == null || content.trim().isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(announcementService.addComment(userId, id, content));
+    }
+
+    /**
+     * Delete a comment.
+     */
+    @DeleteMapping("/comments/{commentId}")
+    public ResponseEntity<Void> deleteComment(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable UUID commentId) {
+        announcementService.deleteComment(userId, commentId);
         return ResponseEntity.noContent().build();
     }
 

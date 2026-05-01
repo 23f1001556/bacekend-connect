@@ -21,16 +21,22 @@ public class AnnouncementService {
 
     private final AnnouncementRepository announcementRepository;
     private final UserRepository userRepository;
+    private final com.connect.myapp.domain.Announcements.repository.AnnouncementLikeRepository likeRepository;
+    private final com.connect.myapp.domain.Announcements.repository.AnnouncementCommentRepository commentRepository;
 
     @Autowired
-    public AnnouncementService(AnnouncementRepository announcementRepository, UserRepository userRepository) {
+    public AnnouncementService(AnnouncementRepository announcementRepository, UserRepository userRepository,
+            com.connect.myapp.domain.Announcements.repository.AnnouncementLikeRepository likeRepository,
+            com.connect.myapp.domain.Announcements.repository.AnnouncementCommentRepository commentRepository) {
         this.announcementRepository = announcementRepository;
         this.userRepository = userRepository;
+        this.likeRepository = likeRepository;
+        this.commentRepository = commentRepository;
     }
 
-    public List<AnnouncementDTO> getAllActiveAnnouncements() {
+    public List<AnnouncementDTO> getAllActiveAnnouncements(UUID userId) {
         return announcementRepository.findAllByStatusOrderByCreatedAtDesc(AnnouncementStatus.ACTIVE).stream()
-                .map(this::mapToDTO)
+                .map(ann -> mapToDTO(ann, userId))
                 .collect(Collectors.toList());
     }
 
@@ -47,7 +53,7 @@ public class AnnouncementService {
                 .build();
 
         Announcement saved = announcementRepository.save(announcement);
-        return mapToDTO(saved);
+        return mapToDTO(saved, authorId);
     }
 
     public AnnouncementDTO updateAnnouncement(UUID userId, UUID announcementId, AnnouncementDTO dto) {
@@ -64,7 +70,7 @@ public class AnnouncementService {
         if (dto.getStatus() != null)
             announcement.setStatus(dto.getStatus());
 
-        return mapToDTO(announcementRepository.save(announcement));
+        return mapToDTO(announcementRepository.save(announcement), userId);
     }
 
     public void deleteAnnouncement(UUID userId, UUID announcementId) {
@@ -98,6 +104,59 @@ public class AnnouncementService {
         announcementRepository.deleteByCreatedAtBefore(cutoffDate);
     }
 
+    public void toggleLike(UUID userId, UUID announcementId) {
+        User user = validateUserExists(userId);
+        Announcement announcement = announcementRepository.findById(announcementId)
+                .orElseThrow(() -> new RuntimeException("Announcement not found"));
+
+        likeRepository.findByAnnouncementAndUser(announcement, user).ifPresentOrElse(
+                likeRepository::delete,
+                () -> likeRepository.save(com.connect.myapp.domain.Announcements.entity.AnnouncementLike.builder()
+                        .announcement(announcement)
+                        .user(user)
+                        .build())
+        );
+    }
+
+    public com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO addComment(UUID userId, UUID announcementId, String content) {
+        User user = validateUserExists(userId);
+        Announcement announcement = announcementRepository.findById(announcementId)
+                .orElseThrow(() -> new RuntimeException("Announcement not found"));
+
+        com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = com.connect.myapp.domain.Announcements.entity.AnnouncementComment.builder()
+                .announcement(announcement)
+                .user(user)
+                .content(content)
+                .build();
+
+        comment = commentRepository.save(comment);
+
+        return com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO.builder()
+                .id(comment.getId())
+                .authorId(user.getId())
+                .authorName(user.getFirstName() + " " + user.getLastName())
+                .authorCollegeId(user.getCollegeId())
+                .authorImage(user.getProfilePicUrl())
+                .content(comment.getContent())
+                .createdAt(comment.getCreatedAt())
+                .build();
+    }
+
+    public void deleteComment(UUID userId, UUID commentId) {
+        com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new RuntimeException("Comment not found"));
+        User user = validateUserExists(userId);
+
+        boolean isOwner = comment.getUser().getId().equals(userId);
+        boolean isPrivileged = user.getRole() == UserRole.ADMIN || user.getRole() == UserRole.MODERATOR;
+
+        if (!isOwner && !isPrivileged) {
+            throw new RuntimeException("Only the author or Admins/Moderators can delete this comment");
+        }
+
+        commentRepository.delete(comment);
+    }
+
     private User validateUserExists(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -111,7 +170,32 @@ public class AnnouncementService {
         return user;
     }
 
-    private AnnouncementDTO mapToDTO(Announcement announcement) {
+    private AnnouncementDTO mapToDTO(Announcement announcement, UUID userId) {
+        boolean hasLiked = false;
+        long likesCount = 0;
+        List<com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO> commentDTOs = new java.util.ArrayList<>();
+
+        if (announcement.getLikes() != null) {
+            likesCount = announcement.getLikes().size();
+            if (userId != null) {
+                hasLiked = announcement.getLikes().stream().anyMatch(l -> l.getUser().getId().equals(userId));
+            }
+        }
+
+        if (announcement.getComments() != null) {
+            commentDTOs = announcement.getComments().stream().map(c -> com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO.builder()
+                    .id(c.getId())
+                    .authorId(c.getUser().getId())
+                    .authorName(c.getUser().getFirstName() + " " + c.getUser().getLastName())
+                    .authorCollegeId(c.getUser().getCollegeId())
+                    .authorImage(c.getUser().getProfilePicUrl())
+                    .content(c.getContent())
+                    .createdAt(c.getCreatedAt())
+                    .build()
+            ).sorted(java.util.Comparator.comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt))
+            .collect(Collectors.toList());
+        }
+
         return AnnouncementDTO.builder()
                 .id(announcement.getId())
                 .authorId(announcement.getAuthor().getId())
@@ -125,6 +209,9 @@ public class AnnouncementService {
                 .type(announcement.getType())
                 .status(announcement.getStatus())
                 .createdAt(announcement.getCreatedAt())
+                .likesCount(likesCount)
+                .hasLiked(hasLiked)
+                .comments(commentDTOs)
                 .build();
     }
 }
