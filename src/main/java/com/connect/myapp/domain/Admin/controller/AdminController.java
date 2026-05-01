@@ -132,6 +132,17 @@ public class AdminController {
     }
 
     /**
+     * Delete a master subject from the system.
+     */
+    @DeleteMapping("/subjects/{subjectId}")
+    public ResponseEntity<Void> deleteSubject(
+            @RequestHeader("X-User-Id") UUID actorId,
+            @PathVariable Long subjectId) {
+        adminService.deleteMasterSubject(actorId, subjectId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * Delete any social link.
      */
     @DeleteMapping("/social-links/{linkId}")

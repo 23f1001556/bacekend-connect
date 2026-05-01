@@ -10,4 +10,5 @@ import java.util.List;
 @Repository
 public interface SubjectResourceRepository extends JpaRepository<SubjectResource, Long> {
     List<SubjectResource> findBySubject(Subject subject);
+    void deleteBySubject(Subject subject);
 }

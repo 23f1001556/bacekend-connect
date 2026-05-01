@@ -29,8 +29,8 @@ public class AdminService {
     private final com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository;
     private final com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository;
     private final AnnouncementRepository announcementRepository;
-
     private final com.connect.myapp.domain.Admin.repository.SystemActivityRepository systemActivityRepository;
+    private final com.connect.myapp.domain.Subject.Repository.UserSubjectRepository userSubjectRepository;
 
     @Autowired
     public AdminService(UserRepository userRepository,
@@ -38,13 +38,15 @@ public class AdminService {
             com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
             com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository,
             AnnouncementRepository announcementRepository,
-            com.connect.myapp.domain.Admin.repository.SystemActivityRepository systemActivityRepository) {
+            com.connect.myapp.domain.Admin.repository.SystemActivityRepository systemActivityRepository,
+            com.connect.myapp.domain.Subject.Repository.UserSubjectRepository userSubjectRepository) {
         this.userRepository = userRepository;
         this.subjectRepository = subjectRepository;
         this.socialLinkRepository = socialLinkRepository;
         this.subjectResourceRepository = subjectResourceRepository;
         this.announcementRepository = announcementRepository;
         this.systemActivityRepository = systemActivityRepository;
+        this.userSubjectRepository = userSubjectRepository;
     }
 
     public void logActivity(UUID userId, String path, String action) {
@@ -141,6 +143,19 @@ public class AdminService {
                     .build();
             subjectRepository.save(subject);
         }
+    }
+
+    /**
+     * Delete a master subject and all its related data (Admin/Moderator).
+     */
+    public void deleteMasterSubject(UUID actorId, Long subjectId) {
+        validateAdminOrModerator(actorId);
+        com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = subjectRepository.findById(subjectId)
+                .orElseThrow(() -> new RuntimeException("Subject not found"));
+        
+        subjectResourceRepository.deleteBySubject(subject);
+        userSubjectRepository.deleteBySubject(subject);
+        subjectRepository.delete(subject);
     }
 
     /**

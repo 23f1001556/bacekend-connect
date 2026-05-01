@@ -10,4 +10,5 @@ import java.util.List;
 @Repository
 public interface UserSubjectRepository extends JpaRepository<UserSubject, Long> {
     List<UserSubject> findByUser(User user);
+    void deleteBySubject(com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject);
 }
