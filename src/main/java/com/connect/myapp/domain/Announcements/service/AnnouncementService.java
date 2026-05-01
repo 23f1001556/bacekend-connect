@@ -41,6 +41,7 @@ public class AnnouncementService {
     }
 
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
+        validateModeratorOrAdmin(authorId);
         User author = validateUserExists(authorId);
 
         Announcement announcement = Announcement.builder()
@@ -89,7 +90,7 @@ public class AnnouncementService {
     }
 
     public void cleanupAnnouncements(UUID userId, String olderThan) {
-        validateModeratorOrAdmin(userId);
+        validateAdmin(userId);
         
         java.time.LocalDateTime cutoffDate = java.time.LocalDateTime.now();
         switch (olderThan) {
@@ -169,12 +170,20 @@ public class AnnouncementService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
+    private User validateAdmin(UUID userId) {
+        User user = validateUserExists(userId);
+        if (user.getRole() == UserRole.ADMIN) {
+            return user;
+        }
+        throw new RuntimeException("Only Admins can perform this action");
+    }
+
     private User validateModeratorOrAdmin(UUID userId) {
         User user = validateUserExists(userId);
-        if (user.getRole() != UserRole.ADMIN && user.getRole() != UserRole.MODERATOR) {
-            throw new RuntimeException("Only Moderators or Admins can perform this action");
+        if (user.getRole() == UserRole.ADMIN || user.getRole() == UserRole.MODERATOR) {
+            return user;
         }
-        return user;
+        throw new RuntimeException("Only Moderators or Admins can perform this action");
     }
 
     private AnnouncementDTO mapToDTO(Announcement announcement, UUID userId) {
