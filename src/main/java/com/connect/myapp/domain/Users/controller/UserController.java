@@ -5,6 +5,7 @@ import com.connect.myapp.domain.Users.dto.UserRegistrationDTO;
 import com.connect.myapp.domain.Users.entity.User;
 import com.connect.myapp.domain.Users.mapper.UserMapper;
 import com.connect.myapp.domain.Users.service.UserService;
+import com.connect.myapp.domain.Users.entity.enums.AcademicLevel;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -181,6 +182,7 @@ public class UserController {
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String linkedin,
             @RequestParam(required = false) String github,
+            @RequestParam(required = false) String instagram,
             @RequestParam(required = false) String website,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
@@ -199,8 +201,7 @@ public class UserController {
         java.util.Optional<User> userOpt = userService.getUserByEmail(email);
         if (userOpt.isEmpty()) {
             try {
-                com.connect.myapp.domain.Users.entity.enums.AcademicLevel level = com.connect.myapp.domain.Users.entity.enums.AcademicLevel
-                        .valueOf(academic_level.toUpperCase());
+                AcademicLevel level = AcademicLevel.valueOf(academic_level.toUpperCase());
 
                 UserRegistrationDTO regDto = UserRegistrationDTO.builder()
                         .email(email)
@@ -213,6 +214,7 @@ public class UserController {
                         .city(city)
                         .linkedin(linkedin)
                         .github(github)
+                        .instagram(instagram)
                         .website(website)
                         .profilePicUrl(picture)
                         .build();

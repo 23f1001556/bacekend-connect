@@ -2,6 +2,7 @@ package com.connect.myapp.domain.Library.entity;
 
 import com.connect.myapp.domain.Users.entity.User;
 import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 

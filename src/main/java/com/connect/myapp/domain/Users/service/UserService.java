@@ -193,6 +193,14 @@ public class UserService {
                 .user(savedUser)
                 .build());
         }
+        if (registrationDTO.getInstagram() != null && !registrationDTO.getInstagram().isBlank()) {
+            socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
+                .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.INSTAGRAM)
+                .url(registrationDTO.getInstagram())
+                .label("Instagram")
+                .user(savedUser)
+                .build());
+        }
         if (registrationDTO.getWebsite() != null && !registrationDTO.getWebsite().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.PORTFOLIO)

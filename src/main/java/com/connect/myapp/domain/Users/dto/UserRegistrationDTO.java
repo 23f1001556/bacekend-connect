@@ -25,6 +25,7 @@ public class UserRegistrationDTO {
     private String city;
     private String linkedin;
     private String github;
+    private String instagram;
     private String website;
     private String profilePicUrl;
 }
