@@ -170,25 +170,27 @@ public class UserController {
                 });
     }
 
-    @GetMapping("/save-profile")
+    @GetMapping(\"/save-profile\")
     public void saveProfile(
             @RequestParam String academic_level,
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String city,
-            @RequestParam(required = false) java.util.Set<String> subjects,
+            @RequestParam(required = false) String linkedin,
+            @RequestParam(required = false) String github,
+            @RequestParam(required = false) String website,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
 
         if (principal == null) {
-            response.sendRedirect(frontendUrl + "/");
+            response.sendRedirect(frontendUrl + \"/\");
             return;
         }
 
-        String email = principal.getAttribute("email");
-        String firstName = principal.getAttribute("given_name");
-        String lastName = principal.getAttribute("family_name");
-        String providerId = principal.getAttribute("sub");
-        String picture = principal.getAttribute("picture");
+        String email = principal.getAttribute(\"email\");
+        String firstName = principal.getAttribute(\"given_name\");
+        String lastName = principal.getAttribute(\"family_name\");
+        String providerId = principal.getAttribute(\"sub\");
+        String picture = principal.getAttribute(\"picture\");
 
         java.util.Optional<User> userOpt = userService.getUserByEmail(email);
         if (userOpt.isEmpty()) {
@@ -201,11 +203,13 @@ public class UserController {
                         .firstName(firstName)
                         .lastName(lastName)
                         .providerId(providerId)
-                        .authProvider("GOOGLE")
+                        .authProvider(\"GOOGLE\")
                         .academicLevel(level)
                         .state(state)
                         .city(city)
-                        .currentSubjects(subjects)
+                        .linkedin(linkedin)
+                        .github(github)
+                        .website(website)
                         .profilePicUrl(picture)
                         .build();
                 userService.registerUser(regDto);

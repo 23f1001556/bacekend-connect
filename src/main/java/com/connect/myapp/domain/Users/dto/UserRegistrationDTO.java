@@ -23,6 +23,8 @@ public class UserRegistrationDTO {
     private AcademicLevel academicLevel;
     private String state;
     private String city;
-    private Set<String> currentSubjects;
+    private String linkedin;
+    private String github;
+    private String website;
     private String profilePicUrl;
 }

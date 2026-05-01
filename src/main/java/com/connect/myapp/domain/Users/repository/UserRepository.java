@@ -12,8 +12,10 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
 
         Optional<User> findByEmail(String email);
+        Optional<User> findByEmailAndStatus(String email, com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
         Optional<User> findByUsername(String username);
+        Optional<User> findByUsernameAndStatus(String username, com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
         List<User> findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(
                         String firstName, String lastName, String username);
@@ -24,6 +26,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
         @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u FROM User u " +
                         "LEFT JOIN FETCH u.subjects us " +
-                        "LEFT JOIN FETCH us.subject")
+                        "LEFT JOIN FETCH us.subject " +
+                        "WHERE u.status = com.connect.myapp.domain.Users.entity.enums.UserStatus.ACTIVE")
         List<User> findAllWithDirectoryData();
+
+        List<User> findByStatusAndFirstNameContainingIgnoreCaseOrStatusAndLastNameContainingIgnoreCaseOrStatusAndUsernameContainingIgnoreCase(
+                        com.connect.myapp.domain.Users.entity.enums.UserStatus status1, String firstName, 
+                        com.connect.myapp.domain.Users.entity.enums.UserStatus status2, String lastName, 
+                        com.connect.myapp.domain.Users.entity.enums.UserStatus status3, String username);
 }

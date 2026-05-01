@@ -174,9 +174,36 @@ public class UserService {
                 .build();
 
         User savedUser = userRepository.save(user);
-
-        if (registrationDTO.getCurrentSubjects() != null) {
-            subjectService.enrollUserInSubjects(savedUser, registrationDTO.getCurrentSubjects());
+        
+        // Save Social Links if provided
+        List<com.connect.myapp.domain.Users.entity.SocialLink> socialLinks = new ArrayList<>();
+        if (registrationDTO.getLinkedin() != null && !registrationDTO.getLinkedin().isBlank()) {
+            socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
+                .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.LINKEDIN)
+                .url(registrationDTO.getLinkedin())
+                .label("LinkedIn")
+                .user(savedUser)
+                .build());
+        }
+        if (registrationDTO.getGithub() != null && !registrationDTO.getGithub().isBlank()) {
+            socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
+                .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.GITHUB)
+                .url(registrationDTO.getGithub())
+                .label("GitHub")
+                .user(savedUser)
+                .build());
+        }
+        if (registrationDTO.getWebsite() != null && !registrationDTO.getWebsite().isBlank()) {
+            socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
+                .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.PORTFOLIO)
+                .url(registrationDTO.getWebsite())
+                .label("Portfolio")
+                .user(savedUser)
+                .build());
+        }
+        
+        if (!socialLinks.isEmpty()) {
+            socialLinkRepository.saveAll(socialLinks);
         }
 
         return savedUser;
@@ -187,11 +214,11 @@ public class UserService {
     }
 
     public Optional<User> getUserByUsername(String username) {
-        return userRepository.findByUsername(username);
+        return userRepository.findByUsernameAndStatus(username, UserStatus.ACTIVE);
     }
 
     public Optional<User> getUserByEmail(String email) {
-        return userRepository.findByEmail(email);
+        return userRepository.findByEmailAndStatus(email, UserStatus.ACTIVE);
     }
 
     private String determineIcon(String skillName) {
@@ -292,8 +319,10 @@ public class UserService {
 
     public List<User> searchUsers(String query) {
         return userRepository
-                .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query,
-                        query, query);
+                .findByStatusAndFirstNameContainingIgnoreCaseOrStatusAndLastNameContainingIgnoreCaseOrStatusAndUsernameContainingIgnoreCase(
+                        UserStatus.ACTIVE, query,
+                        UserStatus.ACTIVE, query,
+                        UserStatus.ACTIVE, query);
     }
 
     public boolean isUsernameTaken(String username) {
@@ -309,6 +338,16 @@ public class UserService {
     }
 
     public void deleteOwnAccount(UUID userId) {
-        userRepository.deleteById(userId);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setStatus(UserStatus.DEACTIVATED);
+        userRepository.save(user);
+    }
+
+    public void adminDeleteUser(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setStatus(UserStatus.DELETED);
+        userRepository.save(user);
     }
 }
