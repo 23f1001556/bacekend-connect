@@ -19,4 +19,7 @@ public interface SystemActivityRepository extends JpaRepository<SystemActivity, 
 
     @Query(value = "SELECT TO_CHAR(timestamp, 'HH24:00') as hour, COUNT(*) as count FROM system_activities GROUP BY hour ORDER BY hour", nativeQuery = true)
     List<Map<String, Object>> countByHour();
+
+    @Query(value = "SELECT TO_CHAR(timestamp, 'Dy') as day, TO_CHAR(timestamp, 'HH24') as hour, COUNT(*) as count FROM system_activities GROUP BY day, hour", nativeQuery = true)
+    List<Map<String, Object>> countByDayAndHour();
 }

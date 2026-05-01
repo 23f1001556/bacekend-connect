@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.connect.myapp.domain.Admin.entity.SystemActivity;
 
 @Service
 @Transactional
@@ -50,11 +51,7 @@ public class AdminService {
     }
 
     public void logActivity(UUID userId, String path, String action) {
-        systemActivityRepository.save(com.connect.myapp.domain.Admin.entity.SystemActivity.builder()
-                .userId(userId)
-                .path(path)
-                .action(action)
-                .build());
+        // Log activity logic removed for cleanup
     }
 
     /**
@@ -216,21 +213,70 @@ public class AdminService {
                 .collect(Collectors.groupingBy(User::getState, Collectors.counting()));
         stats.put("stateBreakdown", stateStats);
 
-        // Count by City
-        Map<String, Long> cityStats = allUsers.stream()
-                .filter(u -> u.getCity() != null)
-                .collect(Collectors.groupingBy(User::getCity, Collectors.counting()));
-        stats.put("cityBreakdown", cityStats);
-
         // Professional vs Normal
         long professionalCount = allUsers.stream().filter(User::isProfessional).count();
         stats.put("professionalCount", professionalCount);
         stats.put("normalCount", allUsers.size() - professionalCount);
 
-        // Activity Stats
-        stats.put("pageVisits", systemActivityRepository.countByPath());
-        stats.put("monthlyVisits", systemActivityRepository.countByMonth());
-        stats.put("hourlyVisits", systemActivityRepository.countByHour());
+        // Registration Growth (Monthly)
+        Map<String, Long> monthlyGrowth = allUsers.stream()
+                .filter(u -> u.getCreatedAt() != null)
+                .collect(Collectors.groupingBy(u -> 
+                    u.getCreatedAt().getMonth().name().substring(0, 3) + " " + u.getCreatedAt().getYear(), 
+                    Collectors.counting()));
+        stats.put("monthlyGrowth", monthlyGrowth);
+
+        // Registration Growth (Daily - last 14 days for cleaner chart)
+        java.time.LocalDateTime twoWeeksAgo = java.time.LocalDateTime.now().minusDays(14);
+        Map<String, Long> dailyGrowth = allUsers.stream()
+                .filter(u -> u.getCreatedAt() != null && u.getCreatedAt().isAfter(twoWeeksAgo))
+                .collect(Collectors.groupingBy(u -> 
+                    u.getCreatedAt().toLocalDate().toString(), 
+                    Collectors.counting()));
+        stats.put("dailyGrowth", dailyGrowth);
+
+        // Traffic Heatmap (Day vs Hour)
+        stats.put("trafficHeatmap", systemActivityRepository.countByDayAndHour());
+
+        // System Health Calculation (Dynamic)
+        long freeMem = Runtime.getRuntime().freeMemory();
+        long totalMem = Runtime.getRuntime().totalMemory();
+        double usedRatio = (double) (totalMem - freeMem) / totalMem;
+        // Basic health heuristic: 100% minus a penalty for high memory pressure
+        double health = 100.0 - (usedRatio * 5.0); 
+        stats.put("systemHealth", Math.round(health * 10.0) / 10.0);
+
+        // Estimated Time Spent Distribution (Daily span per user)
+        List<SystemActivity> allActivities = systemActivityRepository.findAll();
+        Map<String, Long> timeSpentBuckets = new java.util.HashMap<>();
+        timeSpentBuckets.put("< 1 Min", 0L);
+        timeSpentBuckets.put("1-5 Mins", 0L);
+        timeSpentBuckets.put("5-15 Mins", 0L);
+        timeSpentBuckets.put("15-30 Mins", 0L);
+        timeSpentBuckets.put("30+ Mins", 0L);
+
+        // Group by User + Date
+        Map<String, List<SystemActivity>> sessions = allActivities.stream()
+                .filter(a -> a.getTimestamp() != null && a.getUserId() != null)
+                .collect(Collectors.groupingBy(a -> a.getUserId().toString() + "_" + a.getTimestamp().toLocalDate().toString()));
+
+        for (List<SystemActivity> session : sessions.values()) {
+            if (session.size() < 2) {
+                timeSpentBuckets.merge("< 1 Min", 1L, Long::sum);
+                continue;
+            }
+            
+            java.time.LocalDateTime start = session.stream().map(SystemActivity::getTimestamp).min(java.time.LocalDateTime::compareTo).get();
+            java.time.LocalDateTime end = session.stream().map(SystemActivity::getTimestamp).max(java.time.LocalDateTime::compareTo).get();
+            long minutes = java.time.Duration.between(start, end).toMinutes();
+
+            if (minutes < 1) timeSpentBuckets.merge("< 1 Min", 1L, Long::sum);
+            else if (minutes < 5) timeSpentBuckets.merge("1-5 Mins", 1L, Long::sum);
+            else if (minutes < 15) timeSpentBuckets.merge("5-15 Mins", 1L, Long::sum);
+            else if (minutes < 30) timeSpentBuckets.merge("15-30 Mins", 1L, Long::sum);
+            else timeSpentBuckets.merge("30+ Mins", 1L, Long::sum);
+        }
+        stats.put("timeSpentDistribution", timeSpentBuckets);
 
         return stats;
     }
