@@ -21,15 +21,17 @@ public class SecurityConfig {
     private final UserService userService;
     private final UserRepository userRepository;
 
-    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
-    private String frontendUrl;
+    @org.springframework.beans.factory.annotation.Value("${app.admin-email}")
+    private String adminEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${app.allowed-domains}")
+    private String allowedDomains;
 
     public SecurityConfig(UserService userService, UserRepository userRepository,
-            @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
+            @org.springframework.beans.factory.annotation.Value("${app.frontend-url}") String frontendUrl) {
         this.userService = userService;
         this.userRepository = userRepository;
-        this.frontendUrl = (frontendUrl == null || frontendUrl.trim().isEmpty()) ? "http://localhost:3000"
-                : frontendUrl.trim();
+        this.frontendUrl = frontendUrl.trim();
     }
 
     @Bean
@@ -62,12 +64,19 @@ public class SecurityConfig {
 
             Optional<User> existingUser = userRepository.findByEmail(email);
 
-            // Domain Restriction Check
-            String allowedDomain = "@ds.study.iitm.ac.in";
-            String backupDomain = "@study.iitm.ac.in";
-            String adminEmail = "sidhantsksk@gmail.com";
+            // Domain Restriction Check (Externalized)
+            String[] domains = allowedDomains.split(",");
+            boolean isAllowed = email.equalsIgnoreCase(adminEmail);
+            if (!isAllowed) {
+                for (String d : domains) {
+                    if (email.endsWith(d.trim())) {
+                        isAllowed = true;
+                        break;
+                    }
+                }
+            }
 
-            if (!email.equalsIgnoreCase(adminEmail) && !email.endsWith(allowedDomain) && !email.endsWith(backupDomain)) {
+            if (!isAllowed) {
                 // Unauthorized domain - Invalidate and redirect to login with error
                 request.getSession().invalidate();
                 response.sendRedirect(frontendUrl + "/login?error=unauthorized_domain");

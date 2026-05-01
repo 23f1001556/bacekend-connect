@@ -33,11 +33,10 @@ public class UserController {
 
     @Autowired
     public UserController(UserService userService, UserMapper userMapper,
-            @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
+            @org.springframework.beans.factory.annotation.Value("${app.frontend-url}") String frontendUrl) {
         this.userService = userService;
         this.userMapper = userMapper;
-        this.frontendUrl = (frontendUrl == null || frontendUrl.trim().isEmpty()) ? "http://localhost:3000"
-                : frontendUrl.trim();
+        this.frontendUrl = frontendUrl.trim();
     }
 
     /**

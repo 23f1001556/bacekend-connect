@@ -128,6 +128,12 @@ public class UserService {
     private final com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository;
     private final com.connect.myapp.domain.Users.mapper.UserMapper userMapper;
 
+    @org.springframework.beans.factory.annotation.Value("${app.admin-email}")
+    private String adminEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${app.allowed-domains}")
+    private String allowedDomains;
+
     @Autowired
     public UserService(UserRepository userRepository,
             SubjectService subjectService,
@@ -146,12 +152,22 @@ public class UserService {
     public User registerUser(UserRegistrationDTO registrationDTO) {
         String email = registrationDTO.getEmail();
 
-        UserRole assignedRole;
-        if ("sidhantsksk@gmail.com".equalsIgnoreCase(email)) {
+        UserRole assignedRole = UserRole.NORMAL_USER;
+        String[] domains = allowedDomains.split(",");
+        boolean isAllowed = email.equalsIgnoreCase(adminEmail);
+        
+        if (isAllowed) {
             assignedRole = UserRole.ADMIN;
-        } else if (email.endsWith("@ds.study.iitm.ac.in") || email.endsWith("@study.iitm.ac.in")) {
-            assignedRole = UserRole.NORMAL_USER;
         } else {
+            for (String d : domains) {
+                if (email.endsWith(d.trim())) {
+                    isAllowed = true;
+                    break;
+                }
+            }
+        }
+
+        if (!isAllowed) {
             throw new RuntimeException("Access Denied: Only organization-specific emails are allowed.");
         }
 
