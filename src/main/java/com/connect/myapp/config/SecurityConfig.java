@@ -62,6 +62,18 @@ public class SecurityConfig {
 
             Optional<User> existingUser = userRepository.findByEmail(email);
 
+            // Domain Restriction Check
+            String allowedDomain = "@ds.study.iitm.ac.in";
+            String backupDomain = "@study.iitm.ac.in";
+            String adminEmail = "sidhantsksk@gmail.com";
+
+            if (!email.equalsIgnoreCase(adminEmail) && !email.endsWith(allowedDomain) && !email.endsWith(backupDomain)) {
+                // Unauthorized domain - Invalidate and redirect to login with error
+                request.getSession().invalidate();
+                response.sendRedirect(frontendUrl + "/login?error=unauthorized_domain");
+                return;
+            }
+
             if (existingUser.isEmpty()) {
                 // First time login - Redirect to onboarding
                 response.sendRedirect(frontendUrl + "/onboarding");

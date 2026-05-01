@@ -227,14 +227,15 @@ public class UserController {
                                user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DEACTIVATED)
                 .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
                 .orElseGet(() -> {
-                    // If user is logged in but not in DB yet, return Google data to help frontend
+                    // If user is logged in but not in DB yet, return Google data as a 404
+                    // This tells the frontend that onboarding is required while providing data.
                     UserPortfolioDTO partialDto = UserPortfolioDTO.builder()
                             .email(email)
                             .firstName(principal.getAttribute("given_name"))
                             .lastName(principal.getAttribute("family_name"))
                             .profilePicUrl(principal.getAttribute("picture"))
                             .build();
-                    return ResponseEntity.ok(partialDto);
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(partialDto);
                 });
     }
 
