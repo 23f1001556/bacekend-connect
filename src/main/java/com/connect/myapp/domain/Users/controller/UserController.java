@@ -80,7 +80,7 @@ public class UserController {
     }
 
     /**
-     * Upload profile picture.
+     * Upload profile picture with compression.
      */
     @PostMapping("/profile/upload")
     public ResponseEntity<String> uploadProfilePic(
@@ -96,18 +96,7 @@ public class UserController {
             User user = userService.getUserByEmail(email)
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-            Path uploadPath = Paths.get("uploads");
-
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
-            }
-
-            Path filePath = uploadPath.resolve(fileName);
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-            // Construct URL (serving via WebConfig resource handler)
-            String fileUrl = "/uploads/" + fileName;
+            String fileUrl = compressAndSaveImage(file, "profile_pics");
 
             // Save to user profile
             user.setProfilePicUrl(fileUrl);
@@ -118,6 +107,80 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Failed to upload image: " + e.getMessage());
         }
+    }
+
+    /**
+     * Upload profile banner with compression.
+     */
+    @PostMapping("/profile/banner/upload")
+    public ResponseEntity<String> uploadBanner(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
+            @RequestParam("file") MultipartFile file) {
+
+        if (principal == null || file.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        try {
+            String email = principal.getAttribute("email");
+            User user = userService.getUserByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+
+            String fileUrl = compressAndSaveImage(file, "banners");
+
+            // Save to user profile
+            user.setBannerUrl(fileUrl);
+            userService.saveRawUser(user);
+
+            return ResponseEntity.ok(fileUrl);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Failed to upload banner: " + e.getMessage());
+        }
+    }
+
+    private String compressAndSaveImage(MultipartFile file, String subDir) throws java.io.IOException {
+        String fileName = UUID.randomUUID().toString() + ".jpg";
+        Path uploadDir = Paths.get("uploads", subDir);
+
+        if (!Files.exists(uploadDir)) {
+            Files.createDirectories(uploadDir);
+        }
+
+        Path filePath = uploadDir.resolve(fileName);
+
+        java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(file.getInputStream());
+        if (image == null) {
+            throw new java.io.IOException("Invalid image file format");
+        }
+
+        // Create a new image with white background (to handle transparency in PNGs when converting to JPG)
+        java.awt.image.BufferedImage newImage = new java.awt.image.BufferedImage(
+                image.getWidth(), image.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = newImage.createGraphics();
+        g.drawImage(image, 0, 0, java.awt.Color.WHITE, null);
+        g.dispose();
+
+        // Write compressed JPG
+        java.io.File outputFile = filePath.toFile();
+        java.util.Iterator<javax.imageio.ImageWriter> writers = javax.imageio.ImageIO.getImageWritersByFormatName("jpg");
+        if (!writers.hasNext()) {
+            throw new java.io.IOException("No JPG writer found");
+        }
+        
+        javax.imageio.ImageWriter writer = writers.next();
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outputFile);
+             javax.imageio.stream.ImageOutputStream ios = javax.imageio.ImageIO.createImageOutputStream(fos)) {
+            writer.setOutput(ios);
+            javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
+            param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionQuality(0.6f); // 60% quality
+            writer.write(null, new javax.imageio.IIOImage(newImage, null, null), param);
+        } finally {
+            writer.dispose();
+        }
+
+        return "/uploads/" + subDir + "/" + fileName;
     }
 
     /**

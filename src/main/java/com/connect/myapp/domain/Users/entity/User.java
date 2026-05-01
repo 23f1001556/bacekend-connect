@@ -51,6 +51,9 @@ public class User {
     @Column(name = "resume_url", length = 512)
     private String resumeUrl;
 
+    @Column(name = "banner_url", length = 512)
+    private String bannerUrl;
+
     @Column(name = "first_name")
     private String firstName;
 

@@ -25,6 +25,7 @@ public class UserMapper {
                                 .bio(user.getBio())
                                 .profilePicUrl(user.getProfilePicUrl())
                                 .resumeUrl(user.getResumeUrl())
+                                .bannerUrl(user.getBannerUrl())
                                 .academicLevel(user.getAcademicLevel())
                                 .isProfessional(user.isProfessional())
                                 .state(user.getState())
