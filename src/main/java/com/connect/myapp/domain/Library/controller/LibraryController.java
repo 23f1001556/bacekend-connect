@@ -64,6 +64,25 @@ public class LibraryController {
         return ResponseEntity.ok().build();
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<?> editLibraryLink(
+            @PathVariable Long id,
+            @RequestParam(value = "title", required = false) String title,
+            @RequestParam(value = "url", required = false) String url,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestHeader("X-User-Id") UUID actorId) {
+
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (actor.getRole() != UserRole.ADMIN) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can edit documents.");
+        }
+
+        LibraryDocumentDTO doc = libraryService.editLink(id, title, url, category);
+        return ResponseEntity.ok(doc);
+    }
+
     @GetMapping("/download/{filename:.+}")
     public ResponseEntity<Resource> downloadFile(@PathVariable String filename) {
         try {

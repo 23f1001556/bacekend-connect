@@ -47,6 +47,23 @@ public class LibraryService {
                 .collect(Collectors.toList());
     }
 
+    public LibraryDocumentDTO editLink(Long id, String title, String url, String category) {
+        LibraryDocument doc = libraryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Document not found"));
+        
+        if (title != null && !title.trim().isEmpty()) {
+            doc.setTitle(title.trim());
+        }
+        if (url != null && !url.trim().isEmpty()) {
+            doc.setFileUrl(url.trim());
+        }
+        if (category != null && !category.trim().isEmpty()) {
+            doc.setCategory(category.trim());
+        }
+        
+        return mapToDTO(libraryRepository.save(doc));
+    }
+
     public void deleteDocument(Long id) {
         LibraryDocument doc = libraryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Document not found"));
