@@ -1,9 +1,7 @@
 package com.connect.myapp.config;
 
-import com.connect.myapp.domain.Users.dto.UserRegistrationDTO;
 import com.connect.myapp.domain.Users.entity.User;
 import com.connect.myapp.domain.Users.repository.UserRepository;
-import com.connect.myapp.domain.Users.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -18,8 +16,10 @@ import java.util.Optional;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private final UserService userService;
     private final UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
+    private String frontendUrl;
 
     @org.springframework.beans.factory.annotation.Value("${app.admin-email}")
     private String adminEmail;
@@ -27,9 +27,8 @@ public class SecurityConfig {
     @org.springframework.beans.factory.annotation.Value("${app.allowed-domains}")
     private String allowedDomains;
 
-    public SecurityConfig(UserService userService, UserRepository userRepository,
+    public SecurityConfig(UserRepository userRepository,
             @org.springframework.beans.factory.annotation.Value("${app.frontend-url}") String frontendUrl) {
-        this.userService = userService;
         this.userRepository = userRepository;
         this.frontendUrl = frontendUrl.trim();
     }
