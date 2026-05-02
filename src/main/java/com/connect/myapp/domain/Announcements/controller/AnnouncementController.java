@@ -14,10 +14,27 @@ import java.util.UUID;
 public class AnnouncementController {
 
     private final AnnouncementService announcementService;
+    private final com.connect.myapp.config.cloudinary.CloudinaryService cloudinaryService;
 
     @Autowired
-    public AnnouncementController(AnnouncementService announcementService) {
+    public AnnouncementController(AnnouncementService announcementService, 
+                                 com.connect.myapp.config.cloudinary.CloudinaryService cloudinaryService) {
         this.announcementService = announcementService;
+        this.cloudinaryService = cloudinaryService;
+    }
+
+    /**
+     * Upload an image to Cloudinary.
+     */
+    @PostMapping("/upload")
+    public ResponseEntity<String> uploadImage(
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        try {
+            String imageUrl = cloudinaryService.uploadImage(file);
+            return ResponseEntity.ok(imageUrl);
+        } catch (java.io.IOException e) {
+            return ResponseEntity.status(500).body("Upload failed: " + e.getMessage());
+        }
     }
 
     /**
