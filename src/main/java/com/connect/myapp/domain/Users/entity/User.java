@@ -106,7 +106,7 @@ public class User {
     @Column(name = "status", nullable = false)
     private UserStatus status;
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = com.connect.myapp.domain.Users.entity.enums.AcademicLevelConverter.class)
     @Column(name = "academic_level", nullable = false)
     private AcademicLevel academicLevel;
 
