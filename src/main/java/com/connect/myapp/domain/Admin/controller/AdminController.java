@@ -125,9 +125,9 @@ public class AdminController {
      */
     @PostMapping("/subjects")
     public ResponseEntity<Void> addSubject(
-            @RequestHeader("X-User-Id") UUID adminId,
+            @RequestHeader("X-User-Id") UUID actorId,
             @RequestParam String name) {
-        adminService.addMasterSubject(adminId, name);
+        adminService.addMasterSubject(actorId, name);
         return ResponseEntity.ok().build();
     }
 

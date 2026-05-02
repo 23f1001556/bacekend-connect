@@ -131,8 +131,15 @@ public class AdminService {
     /**
      * Add a new master subject to the system.
      */
-    public void addMasterSubject(UUID adminId, String subjectName) {
-        validateAdmin(adminId);
+    public void addMasterSubject(UUID actorId, String subjectName) {
+        // Allow all active users to contribute subjects
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        if (actor.getStatus() != UserStatus.ACTIVE) {
+            throw new RuntimeException("Only active users can create subjects");
+        }
+
         if (subjectRepository.findByName(subjectName).isEmpty()) {
             com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject
                     .builder()

@@ -271,6 +271,10 @@ public class UserService {
             user.setResumeUrl(updateDTO.getResumeUrl());
         else
             user.setResumeUrl(null); // allow clearing the resume link
+        if (updateDTO.getBannerUrl() != null)
+            user.setBannerUrl(updateDTO.getBannerUrl());
+        else
+            user.setBannerUrl(null); // allow clearing the banner
         if (updateDTO.getAcademicLevel() != null)
             user.setAcademicLevel(updateDTO.getAcademicLevel());
         if (updateDTO.getState() != null)

@@ -41,7 +41,7 @@ public class AnnouncementService {
     }
 
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
-        validateModeratorOrAdmin(authorId);
+        // Removed restriction: Allow all users to create posts
         User author = validateUserExists(authorId);
 
         Announcement announcement = Announcement.builder()
@@ -58,10 +58,17 @@ public class AnnouncementService {
     }
 
     public AnnouncementDTO updateAnnouncement(UUID userId, UUID announcementId, AnnouncementDTO dto) {
-        validateModeratorOrAdmin(userId);
-
+        User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
                 .orElseThrow(() -> new RuntimeException("Announcement not found"));
+
+        // Only author or Admin/Moderator can update
+        boolean isOwner = announcement.getAuthor().getId().equals(userId);
+        boolean isPrivileged = user.getRole() == UserRole.ADMIN || user.getRole() == UserRole.MODERATOR;
+
+        if (!isOwner && !isPrivileged) {
+            throw new RuntimeException("Only the author or Admins/Moderators can edit this post");
+        }
 
         announcement.setTitle(dto.getTitle());
         announcement.setContent(dto.getContent());
