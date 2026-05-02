@@ -44,8 +44,15 @@ public class SubjectResourceService {
         User author = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Subject subject = subjectRepository.findByName(subjectName)
-                .orElseThrow(() -> new RuntimeException("Subject not found"));
+        String trimmedName = subjectName.trim();
+        Subject subject = subjectRepository.findByName(trimmedName)
+                .or(() -> {
+                    // Fallback to case-insensitive search if standard findByName fails
+                    return subjectRepository.findAll().stream()
+                            .filter(s -> s.getName().equalsIgnoreCase(trimmedName))
+                            .findFirst();
+                })
+                .orElseThrow(() -> new RuntimeException("Subject not found: " + trimmedName));
 
         SubjectResource resource = SubjectResource.builder()
                 .title(dto.getTitle())
@@ -110,12 +117,19 @@ public class SubjectResourceService {
     }
 
     public List<SubjectResourceDTO> getResourcesBySubject(String subjectName) {
-        Subject subject = subjectRepository.findByName(subjectName)
-                .orElseThrow(() -> new RuntimeException("Subject not found"));
+        String trimmedName = subjectName.trim();
+        Subject subject = subjectRepository.findByName(trimmedName)
+                .or(() -> {
+                    return subjectRepository.findAll().stream()
+                            .filter(s -> s.getName().equalsIgnoreCase(trimmedName))
+                            .findFirst();
+                })
+                .orElseThrow(() -> new RuntimeException("Subject not found: " + trimmedName));
 
         return resourceRepository.findBySubject(subject).stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
+
     }
 
     public List<SubjectResourceDTO> getPublicResourcesByShareToken(String shareToken) {
@@ -148,15 +162,15 @@ public class SubjectResourceService {
         if (existingVote.isPresent()) {
             ResourceVote vote = existingVote.get();
             if (vote.getVoteValue() == voteValue) {
-                if (voteValue == 1) resource.setUpvotes(resource.getUpvotes() - 1);
-                else resource.setDownvotes(resource.getDownvotes() - 1);
+                if (voteValue == 1) resource.setUpvotes(Math.max(0, resource.getUpvotes() - 1));
+                else resource.setDownvotes(Math.max(0, resource.getDownvotes() - 1));
                 voteRepository.delete(vote);
             } else {
                 if (voteValue == 1) {
                     resource.setUpvotes(resource.getUpvotes() + 1);
-                    resource.setDownvotes(resource.getDownvotes() - 1);
+                    resource.setDownvotes(Math.max(0, resource.getDownvotes() - 1));
                 } else {
-                    resource.setUpvotes(resource.getUpvotes() - 1);
+                    resource.setUpvotes(Math.max(0, resource.getUpvotes() - 1));
                     resource.setDownvotes(resource.getDownvotes() + 1);
                 }
                 vote.setVoteValue(voteValue);
