@@ -52,4 +52,27 @@ public class UserMapper {
                                                 .collect(Collectors.toList()))
                                 .build();
         }
+
+        /**
+         * Fast version of DTO mapping for common identity checks.
+         * Skips mapping large collections like skills and subjects.
+         */
+        public UserPortfolioDTO toBasicDTO(User user) {
+                if (user == null) return null;
+
+                return UserPortfolioDTO.builder()
+                                .id(user.getId())
+                                .email(user.getEmail())
+                                .firstName(user.getFirstName())
+                                .lastName(user.getLastName())
+                                .userName(user.getUsername())
+                                .profilePicUrl(user.getProfilePicUrl())
+                                .role(user.getRole())
+                                .status(user.getStatus())
+                                .academicLevel(user.getAcademicLevel())
+                                .isProfessional(user.isProfessional())
+                                .state(user.getState())
+                                .city(user.getCity())
+                                .build();
+        }
 }

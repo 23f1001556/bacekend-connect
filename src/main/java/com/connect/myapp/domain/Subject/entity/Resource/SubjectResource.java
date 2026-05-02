@@ -13,7 +13,10 @@ import org.hibernate.annotations.OnDeleteAction;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "subject_resources")
+@Table(name = "subject_resources", indexes = {
+    @Index(name = "idx_resource_subject", columnList = "subject_id"),
+    @Index(name = "idx_resource_pinned", columnList = "pinned")
+})
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter

@@ -225,7 +225,7 @@ public class UserController {
         return userService.getUserByEmail(email)
                 .filter(user -> user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DELETED && 
                                user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DEACTIVATED)
-                .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
+                .map(user -> ResponseEntity.ok(userMapper.toBasicDTO(user)))
                 .orElseGet(() -> {
                     // If user is logged in but not in DB yet, return Google data as a 404
                     // This tells the frontend that onboarding is required while providing data.
