@@ -42,17 +42,11 @@ public class SubjectResourceService {
 
     public SubjectResourceDTO createResource(UUID userId, String subjectName, SubjectResourceDTO dto) {
         User author = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new RuntimeException("User not found: " + userId));
 
         String trimmedName = subjectName.trim();
-        Subject subject = subjectRepository.findByName(trimmedName)
-                .or(() -> {
-                    // Fallback to case-insensitive search if standard findByName fails
-                    return subjectRepository.findAll().stream()
-                            .filter(s -> s.getName().equalsIgnoreCase(trimmedName))
-                            .findFirst();
-                })
-                .orElseThrow(() -> new RuntimeException("Subject not found: " + trimmedName));
+        Subject subject = subjectRepository.findByNameIgnoreCase(trimmedName)
+                .orElseThrow(() -> new RuntimeException("Subject not found: '" + trimmedName + "'"));
 
         SubjectResource resource = SubjectResource.builder()
                 .title(dto.getTitle())

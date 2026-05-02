@@ -322,7 +322,7 @@ public class UserService {
 
         // Update Social Links
         if (updateDTO.getSocialLinks() != null) {
-            socialLinkRepository.deleteByUser(user);
+            user.getSocialLinks().clear();
             List<com.connect.myapp.domain.Users.entity.SocialLink> newLinks = updateDTO.getSocialLinks().stream()
                     .map(dto -> com.connect.myapp.domain.Users.entity.SocialLink.builder()
                             .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform
@@ -332,12 +332,12 @@ public class UserService {
                             .user(user)
                             .build())
                     .collect(java.util.stream.Collectors.toList());
-            user.setSocialLinks(newLinks);
+            user.getSocialLinks().addAll(newLinks);
         }
 
         // Update Skills
         if (updateDTO.getSkills() != null) {
-            userSkillRepository.deleteByUser(user);
+            user.getSkills().clear();
             List<com.connect.myapp.domain.Users.entity.UserSkill> newSkills = updateDTO.getSkills().stream()
                     .map(dto -> {
                         com.connect.myapp.domain.Skills.entity.Skill skill = skillRepository
@@ -360,7 +360,7 @@ public class UserService {
                         return us;
                     })
                     .collect(java.util.stream.Collectors.toList());
-            user.setSkills(newSkills);
+            user.getSkills().addAll(newSkills);
         }
 
         // Update Subjects
