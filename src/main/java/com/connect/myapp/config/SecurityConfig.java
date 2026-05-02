@@ -18,7 +18,6 @@ public class SecurityConfig {
 
     private final UserRepository userRepository;
 
-    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
     private String frontendUrl;
 
     @org.springframework.beans.factory.annotation.Value("${app.admin-email}")
