@@ -34,6 +34,7 @@ public class SubjectResource {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "subject_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Subject subject;
 
     @ManyToOne(fetch = FetchType.LAZY)

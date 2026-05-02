@@ -29,6 +29,7 @@ public class ResourceVote {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "resource_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private SubjectResource resource;
 
     @Column(nullable = false)
