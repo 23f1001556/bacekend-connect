@@ -256,6 +256,7 @@ public class UserService {
                 .role(UserRole.ADMIN)
                 .status(UserStatus.ACTIVE)
                 .profilePicUrl(picUrl)
+                .academicLevel(com.connect.myapp.domain.Users.entity.enums.AcademicLevel.FOUNDATION) // Required field
                 .build();
 
         User saved = userRepository.save(admin);

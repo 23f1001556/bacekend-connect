@@ -84,6 +84,18 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if (academicLevel == null) academicLevel = AcademicLevel.FOUNDATION; // Default for auto-registration
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
     // enums connected
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)

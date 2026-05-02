@@ -59,7 +59,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll())
                 .oauth2Login(oauth2 -> oauth2
-                        .successHandler(oauth2AuthenticationSuccessHandler(primaryOrigin)))
+                        .successHandler(oauth2AuthenticationSuccessHandler(allowedOrigins)))
                 .logout(logout -> logout.logoutSuccessUrl(primaryOrigin + "/").permitAll())
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()));
 
@@ -67,16 +67,34 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationSuccessHandler oauth2AuthenticationSuccessHandler(String primaryOrigin) {
+    public AuthenticationSuccessHandler oauth2AuthenticationSuccessHandler(java.util.List<String> allowedOrigins) {
         return (request, response, authentication) -> {
             OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
             String email = oAuth2User.getAttribute("email");
 
+            // Dynamically determine the best origin for redirection
+            String requestOrigin = request.getHeader("Origin");
+            String referer = request.getHeader("Referer");
+            String primaryOrigin = allowedOrigins.get(0); // Fallback
+
+            for (String origin : allowedOrigins) {
+                if ((requestOrigin != null && requestOrigin.startsWith(origin)) || 
+                    (referer != null && referer.startsWith(origin))) {
+                    primaryOrigin = origin;
+                    break;
+                }
+            }
+
+            if (email == null) {
+                response.sendRedirect(primaryOrigin + "/login?error=no_email");
+                return;
+            }
+
             Optional<User> existingUser = userRepository.findByEmail(email);
 
-            String[] domains = allowedDomains.split(",");
-            boolean isAllowed = email.equalsIgnoreCase(adminEmail);
-            if (!isAllowed) {
+            boolean isAllowed = (adminEmail != null && email.equalsIgnoreCase(adminEmail));
+            if (!isAllowed && allowedDomains != null) {
+                String[] domains = allowedDomains.split(",");
                 for (String d : domains) {
                     if (email.endsWith(d.trim())) {
                         isAllowed = true;
@@ -91,9 +109,9 @@ public class SecurityConfig {
                 return;
             }
 
+            String targetUrl;
             if (existingUser.isEmpty()) {
-                if (email.equalsIgnoreCase(adminEmail)) {
-                    // Auto-register admin and reclaim data
+                if (adminEmail != null && email.equalsIgnoreCase(adminEmail)) {
                     userService.autoRegisterAdmin(
                         email,
                         oAuth2User.getAttribute("given_name"),
@@ -101,18 +119,20 @@ public class SecurityConfig {
                         oAuth2User.getAttribute("sub"),
                         oAuth2User.getAttribute("picture")
                     );
-                    response.sendRedirect(primaryOrigin + "/admin/dashboard");
+                    targetUrl = "/admin/dashboard";
                 } else {
-                    response.sendRedirect(primaryOrigin + "/onboarding");
+                    targetUrl = "/onboarding";
                 }
             } else {
                 User user = existingUser.get();
                 if (user.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN) {
-                    response.sendRedirect(primaryOrigin + "/admin/dashboard");
+                    targetUrl = "/admin/dashboard";
                 } else {
-                    response.sendRedirect(primaryOrigin + "/dashboard/users/flow");
+                    targetUrl = "/dashboard/users/flow";
                 }
             }
+
+            response.sendRedirect(primaryOrigin + targetUrl);
         };
     }
 }
