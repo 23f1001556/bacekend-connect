@@ -46,7 +46,10 @@ public class SubjectService {
         for (String name : subjectNames) {
             Subject subject = subjectRepository.findByName(name)
                     .orElseGet(() -> {
-                        Subject s = Subject.builder().name(name).build();
+                        Subject s = Subject.builder()
+                                .name(name)
+                                .category("General")
+                                .build();
                         return subjectRepository.save(s);
                     });
 
@@ -95,7 +98,10 @@ public class SubjectService {
 
         Subject subject = subjectRepository.findByName(subjectName)
                 .orElseGet(() -> {
-                    Subject s = Subject.builder().name(subjectName).build();
+                    Subject s = Subject.builder()
+                            .name(subjectName)
+                            .category("General")
+                            .build();
                     return subjectRepository.save(s);
                 });
 
@@ -127,6 +133,7 @@ public class SubjectService {
             if (existing.isEmpty()) {
                 Subject subject = Subject.builder()
                         .name(name)
+                        .category("Academic Core")
                         .build();
                 subjectRepository.save(subject);
             } else {

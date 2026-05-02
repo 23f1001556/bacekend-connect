@@ -124,11 +124,11 @@ public class AdminController {
      * Add a master subject to the system.
      */
     @PostMapping("/subjects")
-    public ResponseEntity<Void> addSubject(
+    public ResponseEntity<com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject> addSubject(
             @RequestHeader("X-User-Id") UUID actorId,
-            @RequestParam String name) {
-        adminService.addMasterSubject(actorId, name);
-        return ResponseEntity.ok().build();
+            @RequestParam String name,
+            @RequestParam String category) {
+        return ResponseEntity.ok(adminService.addMasterSubject(actorId, name, category));
     }
 
     /**

@@ -24,6 +24,9 @@ public class Subject {
 
     @Column(unique = true)
     private String shareToken;
+
+    @Column(nullable = true)
+    private String category;
     
     @PrePersist
     public void generateToken() {

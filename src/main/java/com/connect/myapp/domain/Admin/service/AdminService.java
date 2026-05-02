@@ -131,7 +131,7 @@ public class AdminService {
     /**
      * Add a new master subject to the system.
      */
-    public void addMasterSubject(UUID actorId, String subjectName) {
+    public com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject addMasterSubject(UUID actorId, String subjectName, String category) {
         // Allow all active users to contribute subjects
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -140,13 +140,15 @@ public class AdminService {
             throw new RuntimeException("Only active users can create subjects");
         }
 
-        if (subjectRepository.findByName(subjectName).isEmpty()) {
-            com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject
-                    .builder()
-                    .name(subjectName)
-                    .build();
-            subjectRepository.save(subject);
-        }
+        return subjectRepository.findByName(subjectName)
+                .orElseGet(() -> {
+                    com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject
+                            .builder()
+                            .name(subjectName)
+                            .category(category)
+                            .build();
+                    return subjectRepository.save(subject);
+                });
     }
 
     /**
@@ -155,11 +157,13 @@ public class AdminService {
     public void deleteMasterSubject(UUID actorId, Long subjectId) {
         validateAdminOrModerator(actorId);
         com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = subjectRepository.findById(subjectId)
-                .orElseThrow(() -> new RuntimeException("Subject not found"));
+                .orElse(null);
         
-        subjectResourceRepository.deleteBySubject(subject);
-        userSubjectRepository.deleteBySubject(subject);
-        subjectRepository.delete(subject);
+        if (subject != null) {
+            subjectResourceRepository.deleteBySubject(subject);
+            userSubjectRepository.deleteBySubject(subject);
+            subjectRepository.delete(subject);
+        }
     }
 
     /**
