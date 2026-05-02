@@ -11,4 +11,5 @@ import java.util.List;
 public interface SubjectResourceRepository extends JpaRepository<SubjectResource, Long> {
     List<SubjectResource> findBySubject(Subject subject);
     void deleteBySubject(Subject subject);
+    List<SubjectResource> findAllByAuthorIsNullAndAuthorEmail(String authorEmail);
 }

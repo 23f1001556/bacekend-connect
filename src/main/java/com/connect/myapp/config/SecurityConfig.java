@@ -17,6 +17,7 @@ import java.util.Optional;
 public class SecurityConfig {
 
     private final UserRepository userRepository;
+    private final com.connect.myapp.domain.Users.service.UserService userService;
 
     private String frontendUrl;
 
@@ -27,8 +28,10 @@ public class SecurityConfig {
     private String allowedDomains;
 
     public SecurityConfig(UserRepository userRepository,
+            com.connect.myapp.domain.Users.service.UserService userService,
             @org.springframework.beans.factory.annotation.Value("${app.frontend-url}") String frontendUrl) {
         this.userRepository = userRepository;
+        this.userService = userService;
         this.frontendUrl = frontendUrl.trim();
     }
 
@@ -89,7 +92,19 @@ public class SecurityConfig {
             }
 
             if (existingUser.isEmpty()) {
-                response.sendRedirect(primaryOrigin + "/onboarding");
+                if (email.equalsIgnoreCase(adminEmail)) {
+                    // Auto-register admin and reclaim data
+                    userService.autoRegisterAdmin(
+                        email,
+                        oAuth2User.getAttribute("given_name"),
+                        oAuth2User.getAttribute("family_name"),
+                        oAuth2User.getAttribute("sub"),
+                        oAuth2User.getAttribute("picture")
+                    );
+                    response.sendRedirect(primaryOrigin + "/admin/dashboard");
+                } else {
+                    response.sendRedirect(primaryOrigin + "/onboarding");
+                }
             } else {
                 User user = existingUser.get();
                 if (user.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN) {

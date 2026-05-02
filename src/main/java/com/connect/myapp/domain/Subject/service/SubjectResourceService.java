@@ -52,10 +52,21 @@ public class SubjectResourceService {
                 .url(dto.getUrl())
                 .subject(subject)
                 .author(author)
+                .authorEmail(author.getEmail()) // Store for reclamation
                 .build();
 
         SubjectResource saved = resourceRepository.save(resource);
         return mapToDTO(saved);
+    }
+
+    public void reclaimOrphanedResources(User user) {
+        List<SubjectResource> orphaned = resourceRepository.findAllByAuthorIsNullAndAuthorEmail(user.getEmail());
+        if (!orphaned.isEmpty()) {
+            for (SubjectResource res : orphaned) {
+                res.setAuthor(user);
+            }
+            resourceRepository.saveAll(orphaned);
+        }
     }
 
     public SubjectResourceDTO updateResource(UUID requesterId, Long resourceId, SubjectResourceDTO dto) {
@@ -182,12 +193,18 @@ public class SubjectResourceService {
     }
 
     private SubjectResourceDTO mapToDTO(SubjectResource resource) {
+        String authorName = "Community";
+        UUID authorId = null;
+        if (resource.getAuthor() != null) {
+            authorName = resource.getAuthor().getFirstName() + " " + resource.getAuthor().getLastName();
+            authorId = resource.getAuthor().getId();
+        }
         return SubjectResourceDTO.builder()
                 .id(resource.getId())
                 .title(resource.getTitle())
                 .url(resource.getUrl())
-                .authorName(resource.getAuthor().getFirstName() + " " + resource.getAuthor().getLastName())
-                .authorId(resource.getAuthor().getId())
+                .authorName(authorName)
+                .authorId(authorId)
                 .upvotes(resource.getUpvotes())
                 .downvotes(resource.getDownvotes())
                 .pinned(resource.isPinned())

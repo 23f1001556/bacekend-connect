@@ -29,9 +29,12 @@ public class Announcement {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "author_id")
-    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JoinColumn(name = "author_id", nullable = true)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private User author;
+
+    @Column(name = "author_email")
+    private String authorEmail;
 
     private String title;
 

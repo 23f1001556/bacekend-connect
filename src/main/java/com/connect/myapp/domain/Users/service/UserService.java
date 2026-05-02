@@ -127,6 +127,8 @@ public class UserService {
     private final com.connect.myapp.domain.Users.repository.UserSkillRepository userSkillRepository;
     private final com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository;
     private final com.connect.myapp.domain.Users.mapper.UserMapper userMapper;
+    private final com.connect.myapp.domain.Announcements.service.AnnouncementService announcementService;
+    private final com.connect.myapp.domain.Subject.service.SubjectResourceService resourceService;
 
     @org.springframework.beans.factory.annotation.Value("${app.admin-email}")
     private String adminEmail;
@@ -140,13 +142,17 @@ public class UserService {
             com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
             com.connect.myapp.domain.Users.repository.UserSkillRepository userSkillRepository,
             com.connect.myapp.domain.Skills.repository.SkillRepository skillRepository,
-            com.connect.myapp.domain.Users.mapper.UserMapper userMapper) {
+            com.connect.myapp.domain.Users.mapper.UserMapper userMapper,
+            com.connect.myapp.domain.Announcements.service.AnnouncementService announcementService,
+            com.connect.myapp.domain.Subject.service.SubjectResourceService resourceService) {
         this.userRepository = userRepository;
         this.subjectService = subjectService;
         this.socialLinkRepository = socialLinkRepository;
         this.userSkillRepository = userSkillRepository;
         this.skillRepository = skillRepository;
         this.userMapper = userMapper;
+        this.announcementService = announcementService;
+        this.resourceService = resourceService;
     }
 
     public User registerUser(UserRegistrationDTO registrationDTO) {
@@ -230,7 +236,35 @@ public class UserService {
             socialLinkRepository.saveAll(socialLinks);
         }
 
+        // Reclaim any orphaned content!
+        announcementService.reclaimOrphanedPosts(savedUser);
+        resourceService.reclaimOrphanedResources(savedUser);
+
         return savedUser;
+    }
+
+    public User autoRegisterAdmin(String email, String firstName, String lastName, String providerId, String picUrl) {
+        String collegeId = email.split("@")[0];
+        User admin = User.builder()
+                .email(email)
+                .collegeId(collegeId)
+                .username(collegeId)
+                .firstName(firstName)
+                .lastName(lastName)
+                .providerId(providerId)
+                .authProvider("GOOGLE")
+                .role(UserRole.ADMIN)
+                .status(UserStatus.ACTIVE)
+                .profilePicUrl(picUrl)
+                .build();
+
+        User saved = userRepository.save(admin);
+        
+        // RECLAIM!
+        announcementService.reclaimOrphanedPosts(saved);
+        resourceService.reclaimOrphanedResources(saved);
+        
+        return saved;
     }
 
     public Optional<User> getUserById(UUID userId) {

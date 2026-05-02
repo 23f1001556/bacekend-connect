@@ -41,11 +41,11 @@ public class AnnouncementService {
     }
 
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
-        // Removed restriction: Allow all users to create posts
         User author = validateUserExists(authorId);
 
         Announcement announcement = Announcement.builder()
                 .author(author)
+                .authorEmail(author.getEmail()) // Store email for reclamation
                 .title(dto.getTitle())
                 .content(dto.getContent())
                 .imageUrl(dto.getImageUrl())
@@ -55,6 +55,16 @@ public class AnnouncementService {
 
         Announcement saved = announcementRepository.save(announcement);
         return mapToDTO(saved, authorId);
+    }
+
+    public void reclaimOrphanedPosts(User user) {
+        List<Announcement> orphaned = announcementRepository.findAllByAuthorIsNullAndAuthorEmail(user.getEmail());
+        if (!orphaned.isEmpty()) {
+            for (Announcement ann : orphaned) {
+                ann.setAuthor(user);
+            }
+            announcementRepository.saveAll(orphaned);
+        }
     }
 
     public AnnouncementDTO updateAnnouncement(UUID userId, UUID announcementId, AnnouncementDTO dto) {
@@ -234,12 +244,24 @@ public class AnnouncementService {
                     .collect(Collectors.toList());
         }
 
+        UUID authorId = null;
+        String authorName = "Community";
+        String authorCollegeId = "system";
+        String authorImage = null;
+
+        if (announcement.getAuthor() != null) {
+            authorId = announcement.getAuthor().getId();
+            authorName = announcement.getAuthor().getFirstName() + " " + announcement.getAuthor().getLastName();
+            authorCollegeId = announcement.getAuthor().getCollegeId();
+            authorImage = announcement.getAuthor().getProfilePicUrl();
+        }
+
         return AnnouncementDTO.builder()
                 .id(announcement.getId())
-                .authorId(announcement.getAuthor().getId())
-                .authorName(announcement.getAuthor().getFirstName() + " " + announcement.getAuthor().getLastName())
-                .authorCollegeId(announcement.getAuthor().getCollegeId())
-                .authorImage(announcement.getAuthor().getProfilePicUrl())
+                .authorId(authorId)
+                .authorName(authorName)
+                .authorCollegeId(authorCollegeId)
+                .authorImage(authorImage)
                 .title(announcement.getTitle())
                 .content(announcement.getContent())
                 .imageUrl(announcement.getImageUrl())

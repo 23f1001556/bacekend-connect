@@ -41,9 +41,12 @@ public class SubjectResource {
     private Subject subject;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "author_id", nullable = false)
-    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JoinColumn(name = "author_id", nullable = true)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private User author;
+
+    @Column(name = "author_email")
+    private String authorEmail;
 
     @Column(nullable = false)
     @Builder.Default

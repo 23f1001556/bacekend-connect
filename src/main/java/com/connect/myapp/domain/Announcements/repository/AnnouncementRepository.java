@@ -16,4 +16,6 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, UUID
     @Modifying
     @Transactional
     void deleteByCreatedAtBefore(java.time.LocalDateTime date);
+
+    List<Announcement> findAllByAuthorIsNullAndAuthorEmail(String authorEmail);
 }
