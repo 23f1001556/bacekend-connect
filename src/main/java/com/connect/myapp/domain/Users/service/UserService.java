@@ -311,7 +311,7 @@ public class UserService {
         else
             user.setBannerUrl(null); // allow clearing the banner
         if (updateDTO.getAcademicLevel() != null)
-            user.setAcademicLevel(updateDTO.getAcademicLevel());
+            user.setAcademicLevel(com.connect.myapp.domain.Users.entity.enums.AcademicLevel.fromString(updateDTO.getAcademicLevel()));
         if (updateDTO.getState() != null)
             user.setState(updateDTO.getState());
         if (updateDTO.getCity() != null)
@@ -326,7 +326,7 @@ public class UserService {
             List<com.connect.myapp.domain.Users.entity.SocialLink> newLinks = updateDTO.getSocialLinks().stream()
                     .map(dto -> com.connect.myapp.domain.Users.entity.SocialLink.builder()
                             .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform
-                                    .valueOf(dto.getPlatform().toUpperCase()))
+                                    .fromString(dto.getPlatform()))
                             .url(dto.getUrl())
                             .label(dto.getLabel())
                             .user(user)

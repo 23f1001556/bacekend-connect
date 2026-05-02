@@ -66,13 +66,20 @@ public class UserController {
     @PutMapping("/profile")
     public ResponseEntity<UserPortfolioDTO> updateProfile(
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
             @RequestBody UserPortfolioDTO updateDTO) {
-        if (principal == null) {
+        
+        User user;
+        if (principal != null) {
+            String email = principal.getAttribute("email");
+            user = userService.getUserByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+        } else if (headerUserId != null) {
+            user = userService.getUserById(headerUserId)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+        } else {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        String email = principal.getAttribute("email");
-        User user = userService.getUserByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         User updatedUser = userService.updateProfile(user.getId(), updateDTO);
         return ResponseEntity.ok(userMapper.toPortfolioDTO(updatedUser));
@@ -84,16 +91,25 @@ public class UserController {
     @PostMapping("/profile/upload")
     public ResponseEntity<String> uploadProfilePic(
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
             @RequestParam("file") MultipartFile file) {
 
-        if (principal == null || file.isEmpty()) {
+        if (file.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
         try {
-            String email = principal.getAttribute("email");
-            User user = userService.getUserByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
+            User user;
+            if (principal != null) {
+                String email = principal.getAttribute("email");
+                user = userService.getUserByEmail(email)
+                        .orElseThrow(() -> new RuntimeException("User not found"));
+            } else if (headerUserId != null) {
+                user = userService.getUserById(headerUserId)
+                        .orElseThrow(() -> new RuntimeException("User not found"));
+            } else {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
 
             String fileUrl = compressAndSaveImage(file, "profile_pics");
 
@@ -114,16 +130,25 @@ public class UserController {
     @PostMapping("/profile/banner/upload")
     public ResponseEntity<String> uploadBanner(
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
             @RequestParam("file") MultipartFile file) {
 
-        if (principal == null || file.isEmpty()) {
+        if (file.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
         try {
-            String email = principal.getAttribute("email");
-            User user = userService.getUserByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
+            User user;
+            if (principal != null) {
+                String email = principal.getAttribute("email");
+                user = userService.getUserByEmail(email)
+                        .orElseThrow(() -> new RuntimeException("User not found"));
+            } else if (headerUserId != null) {
+                user = userService.getUserById(headerUserId)
+                        .orElseThrow(() -> new RuntimeException("User not found"));
+            } else {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
 
             String fileUrl = compressAndSaveImage(file, "banners");
 
@@ -262,10 +287,8 @@ public class UserController {
         String picture = principal.getAttribute("picture");
 
         java.util.Optional<User> userOpt = userService.getUserByEmail(email);
-        AcademicLevel level;
-        try {
-            level = AcademicLevel.valueOf(academic_level.toUpperCase());
-        } catch (IllegalArgumentException e) {
+        AcademicLevel level = AcademicLevel.fromString(academic_level);
+        if (level == null) {
             response.sendRedirect(frontendUrl + "/onboarding?error=invalid_academic_level");
             return;
         }
@@ -291,7 +314,7 @@ public class UserController {
             // Update existing user with onboarding data
             User user = userOpt.get();
             UserPortfolioDTO updateDTO = userMapper.toPortfolioDTO(user);
-            updateDTO.setAcademicLevel(level);
+            updateDTO.setAcademicLevel(level.name());
             updateDTO.setState(state);
             updateDTO.setCity(city);
             

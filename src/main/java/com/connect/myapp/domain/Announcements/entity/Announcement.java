@@ -47,10 +47,10 @@ public class Announcement {
     @Column(length = 1024)
     private String externalLink;
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = com.connect.myapp.domain.Announcements.entity.enums.AnnouncementTypeConverter.class)
     private AnnouncementType type;
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = com.connect.myapp.domain.Announcements.entity.enums.AnnouncementStatusConverter.class)
     @Builder.Default
     private AnnouncementStatus status = AnnouncementStatus.ACTIVE;
 

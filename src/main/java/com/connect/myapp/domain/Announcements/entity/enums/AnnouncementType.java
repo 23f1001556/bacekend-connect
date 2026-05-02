@@ -7,5 +7,15 @@ public enum AnnouncementType {
     REFERRAL,
     INTERNSHIP,
     FULLTIME,
-    GENERAL
+    GENERAL;
+
+    public static AnnouncementType fromString(String value) {
+        if (value == null) return GENERAL;
+        String normalized = value.trim().toUpperCase().replace(" ", "_");
+        try {
+            return AnnouncementType.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            return GENERAL;
+        }
+    }
 }

@@ -28,7 +28,7 @@ public class UserPortfolioDTO {
     private String resumeUrl;
     private String bannerUrl;
 
-    private AcademicLevel academicLevel;
+    private String academicLevel;
     
     @JsonProperty("isProfessional")
     private boolean isProfessional;
