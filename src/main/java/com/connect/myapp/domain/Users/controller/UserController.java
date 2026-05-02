@@ -36,7 +36,8 @@ public class UserController {
             @org.springframework.beans.factory.annotation.Value("${app.frontend-url}") String frontendUrl) {
         this.userService = userService;
         this.userMapper = userMapper;
-        this.frontendUrl = frontendUrl.trim();
+        // Take only the first URL for redirects
+        this.frontendUrl = frontendUrl.split(",")[0].trim();
     }
 
     /**

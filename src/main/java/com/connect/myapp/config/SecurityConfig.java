@@ -35,11 +35,13 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // Parse multi-domain support
+        // Use the full list for CORS
         String[] origins = frontendUrl.split(",");
         java.util.List<String> allowedOrigins = java.util.Arrays.stream(origins)
                 .map(String::trim)
                 .collect(java.util.stream.Collectors.toList());
+        
+        // Use only the first one as the primary redirect target
         String primaryOrigin = allowedOrigins.get(0);
 
         http
