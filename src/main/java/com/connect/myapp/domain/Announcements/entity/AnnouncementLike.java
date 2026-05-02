@@ -23,6 +23,7 @@ public class AnnouncementLike {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "announcement_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Announcement announcement;
 
     @ManyToOne(fetch = FetchType.LAZY)
