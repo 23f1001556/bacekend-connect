@@ -41,8 +41,10 @@ public class Announcement {
     @Column(columnDefinition = "TEXT")
     private String content;
 
+    @Column(length = 1024)
     private String imageUrl;
 
+    @Column(length = 1024)
     private String externalLink;
 
     @Enumerated(EnumType.STRING)
@@ -55,6 +57,13 @@ public class Announcement {
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     @OneToMany(mappedBy = "announcement", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

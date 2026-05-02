@@ -240,7 +240,7 @@ public class AnnouncementService {
                             .createdAt(c.getCreatedAt())
                             .build())
                     .sorted(java.util.Comparator
-                            .comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt))
+                            .comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
                     .collect(Collectors.toList());
         }
 
