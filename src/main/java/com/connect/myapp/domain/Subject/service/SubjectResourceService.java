@@ -76,7 +76,7 @@ public class SubjectResourceService {
         SubjectResource resource = resourceRepository.findById(resourceId)
                 .orElseThrow(() -> new RuntimeException("Resource not found"));
 
-        boolean isOwner = resource.getAuthor().getId().equals(requesterId);
+        boolean isOwner = resource.getAuthor() != null && resource.getAuthor().getId().equals(requesterId);
         boolean isPrivileged = requester.getRole() == UserRole.ADMIN || requester.getRole() == UserRole.MODERATOR;
 
         if (!isOwner && !isPrivileged) {
@@ -96,7 +96,7 @@ public class SubjectResourceService {
         SubjectResource resource = resourceRepository.findById(resourceId)
                 .orElseThrow(() -> new RuntimeException("Resource not found"));
 
-        boolean isOwner = resource.getAuthor().getId().equals(requesterId);
+        boolean isOwner = resource.getAuthor() != null && resource.getAuthor().getId().equals(requesterId);
         boolean isPrivileged = requester.getRole() == UserRole.ADMIN || requester.getRole() == UserRole.MODERATOR;
 
         if (!isOwner && !isPrivileged) {

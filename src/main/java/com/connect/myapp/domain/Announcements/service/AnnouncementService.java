@@ -73,7 +73,7 @@ public class AnnouncementService {
                 .orElseThrow(() -> new RuntimeException("Announcement not found"));
 
         // Only author or Admin/Moderator can update
-        boolean isOwner = announcement.getAuthor().getId().equals(userId);
+        boolean isOwner = announcement.getAuthor() != null && announcement.getAuthor().getId().equals(userId);
         boolean isPrivileged = user.getRole() == UserRole.ADMIN || user.getRole() == UserRole.MODERATOR;
 
         if (!isOwner && !isPrivileged) {
@@ -96,7 +96,7 @@ public class AnnouncementService {
         Announcement ann = announcementRepository.findById(announcementId)
                 .orElseThrow(() -> new RuntimeException("Announcement not found"));
 
-        boolean isOwner = ann.getAuthor().getId().equals(userId);
+        boolean isOwner = ann.getAuthor() != null && ann.getAuthor().getId().equals(userId);
         boolean isPrivileged = user.getRole() == UserRole.ADMIN || user.getRole() == UserRole.MODERATOR;
 
         if (!isOwner && !isPrivileged) {
