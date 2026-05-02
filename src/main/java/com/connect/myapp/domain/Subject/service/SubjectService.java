@@ -129,17 +129,28 @@ public class SubjectService {
     public void seedSubjects() {
         for (AllSubject subjectEnum : AllSubject.values()) {
             String name = subjectEnum.name();
+            String category = subjectEnum.getCategory();
             java.util.Optional<Subject> existing = subjectRepository.findByName(name);
+            
             if (existing.isEmpty()) {
                 Subject subject = Subject.builder()
                         .name(name)
-                        .category("Academic Core")
+                        .category(category)
                         .build();
                 subjectRepository.save(subject);
             } else {
                 Subject subject = existing.get();
+                boolean updated = false;
                 if (subject.getShareToken() == null) {
                     subject.setShareToken(java.util.UUID.randomUUID().toString());
+                    updated = true;
+                }
+                // Update category if it's different or null
+                if (subject.getCategory() == null || !subject.getCategory().equals(category)) {
+                    subject.setCategory(category);
+                    updated = true;
+                }
+                if (updated) {
                     subjectRepository.save(subject);
                 }
             }
