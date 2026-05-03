@@ -285,11 +285,7 @@ public class UserService {
         return userRepository.findByEmail(email)
                 .filter(user -> user.getStatus() != UserStatus.DELETED && 
                                user.getStatus() != UserStatus.DEACTIVATED)
-                .map(user -> {
-                    UserPortfolioDTO dto = userMapper.toPortfolioDTO(user);
-                    System.out.println("DEBUG: Fetching by email=" + email + ", socialLinks=" + (dto.getSocialLinks() != null ? dto.getSocialLinks().size() : "null"));
-                    return dto;
-                });
+                .map(userMapper::toPortfolioDTO);
     }
 
     @Transactional(readOnly = true)
@@ -297,11 +293,7 @@ public class UserService {
         return userRepository.findByUsername(username)
                 .filter(user -> user.getStatus() != UserStatus.DELETED && 
                                user.getStatus() != UserStatus.DEACTIVATED)
-                .map(user -> {
-                    UserPortfolioDTO dto = userMapper.toPortfolioDTO(user);
-                    System.out.println("DEBUG: Fetching by username=" + username + ", socialLinks=" + (dto.getSocialLinks() != null ? dto.getSocialLinks().size() : "null"));
-                    return dto;
-                });
+                .map(userMapper::toPortfolioDTO);
     }
 
     private String sanitizeUrl(String url) {
@@ -326,13 +318,6 @@ public class UserService {
     }
 
     public UserPortfolioDTO updateProfile(UUID userId, UserPortfolioDTO updateDTO) {
-        System.out.println("DEBUG: updateProfile for " + userId);
-        if (updateDTO.getSocialLinks() != null) {
-            System.out.println("DEBUG: Incoming social links count: " + updateDTO.getSocialLinks().size());
-            for (com.connect.myapp.domain.Users.dto.SocialLinkDTO sl : updateDTO.getSocialLinks()) {
-                System.out.println("DEBUG: Incoming Link platform=" + sl.getPlatform() + ", url=" + sl.getUrl());
-            }
-        }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -416,12 +401,7 @@ public class UserService {
         }
 
         User saved = userRepository.saveAndFlush(user);
-        UserPortfolioDTO result = userMapper.toPortfolioDTO(saved);
-        System.out.println("DEBUG: Returning " + result.getSocialLinks().size() + " social links for " + user.getUsername());
-        for (com.connect.myapp.domain.Users.dto.SocialLinkDTO sl : result.getSocialLinks()) {
-            System.out.println("DEBUG: Link platform=" + sl.getPlatform() + ", url=" + sl.getUrl());
-        }
-        return result;
+        return userMapper.toPortfolioDTO(saved);
     }
 
     @Transactional(readOnly = true)
