@@ -53,10 +53,8 @@ public class UserController {
      */
     @GetMapping("/profile/{username}")
     public ResponseEntity<UserPortfolioDTO> getProfile(@PathVariable String username) {
-        return userService.getUserByUsername(username)
-                .filter(user -> user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DELETED && 
-                               user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DEACTIVATED)
-                .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
+        return userService.getUserDtoByUsername(username)
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -81,8 +79,8 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        User updatedUser = userService.updateProfile(user.getId(), updateDTO);
-        return ResponseEntity.ok(userMapper.toPortfolioDTO(updatedUser));
+        UserPortfolioDTO updatedUserDto = userService.updateProfile(user.getId(), updateDTO);
+        return ResponseEntity.ok(updatedUserDto);
     }
 
     /**
@@ -246,10 +244,8 @@ public class UserController {
         }
 
         String email = principal.getAttribute("email");
-        return userService.getUserByEmail(email)
-                .filter(user -> user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DELETED && 
-                               user.getStatus() != com.connect.myapp.domain.Users.entity.enums.UserStatus.DEACTIVATED)
-                .map(user -> ResponseEntity.ok(userMapper.toPortfolioDTO(user)))
+        return userService.getUserDtoByEmail(email)
+                .map(ResponseEntity::ok)
                 .orElseGet(() -> {
                     // If user is logged in but not in DB yet, return Google data as a 404
                     // This tells the frontend that onboarding is required while providing data.
@@ -318,8 +314,17 @@ public class UserController {
             updateDTO.setState(state);
             updateDTO.setCity(city);
             
-            // Note: We might want to preserve existing social links or update them.
-            // For simplicity in onboarding, we'll assume these are the primary ones.
+            // Map onboarding social links to DTO
+            List<com.connect.myapp.domain.Users.dto.SocialLinkDTO> socialLinks = new ArrayList<>();
+            if (linkedin != null && !linkedin.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "LINKEDIN", linkedin, "LinkedIn"));
+            if (github != null && !github.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "GITHUB", github, "GitHub"));
+            if (instagram != null && !instagram.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "INSTAGRAM", instagram, "Instagram"));
+            if (website != null && !website.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "PORTFOLIO", website, "Portfolio"));
+            
+            if (!socialLinks.isEmpty()) {
+                updateDTO.setSocialLinks(socialLinks);
+            }
+            
             userService.updateProfile(user.getId(), updateDTO);
         }
         response.sendRedirect(frontendUrl + "/dashboard/users/flow");

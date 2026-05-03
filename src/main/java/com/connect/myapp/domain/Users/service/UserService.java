@@ -202,7 +202,7 @@ public class UserService {
         if (registrationDTO.getLinkedin() != null && !registrationDTO.getLinkedin().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.LINKEDIN)
-                .url(registrationDTO.getLinkedin())
+                .url(sanitizeUrl(registrationDTO.getLinkedin()))
                 .label("LinkedIn")
                 .user(savedUser)
                 .build());
@@ -210,7 +210,7 @@ public class UserService {
         if (registrationDTO.getGithub() != null && !registrationDTO.getGithub().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.GITHUB)
-                .url(registrationDTO.getGithub())
+                .url(sanitizeUrl(registrationDTO.getGithub()))
                 .label("GitHub")
                 .user(savedUser)
                 .build());
@@ -218,7 +218,7 @@ public class UserService {
         if (registrationDTO.getInstagram() != null && !registrationDTO.getInstagram().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.INSTAGRAM)
-                .url(registrationDTO.getInstagram())
+                .url(sanitizeUrl(registrationDTO.getInstagram()))
                 .label("Instagram")
                 .user(savedUser)
                 .build());
@@ -226,7 +226,7 @@ public class UserService {
         if (registrationDTO.getWebsite() != null && !registrationDTO.getWebsite().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.PORTFOLIO)
-                .url(registrationDTO.getWebsite())
+                .url(sanitizeUrl(registrationDTO.getWebsite()))
                 .label("Portfolio")
                 .user(savedUser)
                 .build());
@@ -280,6 +280,41 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<UserPortfolioDTO> getUserDtoByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .filter(user -> user.getStatus() != UserStatus.DELETED && 
+                               user.getStatus() != UserStatus.DEACTIVATED)
+                .map(user -> {
+                    UserPortfolioDTO dto = userMapper.toPortfolioDTO(user);
+                    System.out.println("DEBUG: Fetching by email=" + email + ", socialLinks=" + (dto.getSocialLinks() != null ? dto.getSocialLinks().size() : "null"));
+                    return dto;
+                });
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<UserPortfolioDTO> getUserDtoByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .filter(user -> user.getStatus() != UserStatus.DELETED && 
+                               user.getStatus() != UserStatus.DEACTIVATED)
+                .map(user -> {
+                    UserPortfolioDTO dto = userMapper.toPortfolioDTO(user);
+                    System.out.println("DEBUG: Fetching by username=" + username + ", socialLinks=" + (dto.getSocialLinks() != null ? dto.getSocialLinks().size() : "null"));
+                    return dto;
+                });
+    }
+
+    private String sanitizeUrl(String url) {
+        if (url == null || url.isBlank()) return url;
+        String trimmed = url.trim();
+        // If it starts with common protocols, keep it as is (but ensure https if possible)
+        if (trimmed.toLowerCase().startsWith("http://") || trimmed.toLowerCase().startsWith("https://")) {
+            return trimmed;
+        }
+        // Default to https:// for everything else
+        return "https://" + trimmed.replaceAll("^/+", "");
+    }
+
     private String determineIcon(String skillName) {
         String name = skillName.toLowerCase();
         for (Map.Entry<String, String> entry : SKILL_ICONS.entrySet()) {
@@ -290,7 +325,14 @@ public class UserService {
         return "fa-bolt";
     }
 
-    public User updateProfile(UUID userId, UserPortfolioDTO updateDTO) {
+    public UserPortfolioDTO updateProfile(UUID userId, UserPortfolioDTO updateDTO) {
+        System.out.println("DEBUG: updateProfile for " + userId);
+        if (updateDTO.getSocialLinks() != null) {
+            System.out.println("DEBUG: Incoming social links count: " + updateDTO.getSocialLinks().size());
+            for (com.connect.myapp.domain.Users.dto.SocialLinkDTO sl : updateDTO.getSocialLinks()) {
+                System.out.println("DEBUG: Incoming Link platform=" + sl.getPlatform() + ", url=" + sl.getUrl());
+            }
+        }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -302,14 +344,17 @@ public class UserService {
             user.setLastName(updateDTO.getLastName());
         if (updateDTO.getProfilePicUrl() != null)
             user.setProfilePicUrl(updateDTO.getProfilePicUrl());
+        
         if (updateDTO.getResumeUrl() != null)
-            user.setResumeUrl(updateDTO.getResumeUrl());
+            user.setResumeUrl(sanitizeUrl(updateDTO.getResumeUrl()));
         else
             user.setResumeUrl(null); // allow clearing the resume link
+
         if (updateDTO.getBannerUrl() != null)
             user.setBannerUrl(updateDTO.getBannerUrl());
         else
             user.setBannerUrl(null); // allow clearing the banner
+
         if (updateDTO.getAcademicLevel() != null)
             user.setAcademicLevel(com.connect.myapp.domain.Users.entity.enums.AcademicLevel.fromString(updateDTO.getAcademicLevel()));
         if (updateDTO.getState() != null)
@@ -327,7 +372,7 @@ public class UserService {
                     .map(dto -> com.connect.myapp.domain.Users.entity.SocialLink.builder()
                             .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform
                                     .fromString(dto.getPlatform()))
-                            .url(dto.getUrl())
+                            .url(sanitizeUrl(dto.getUrl()))
                             .label(dto.getLabel())
                             .user(user)
                             .build())
@@ -370,7 +415,13 @@ public class UserService {
                     .collect(java.util.stream.Collectors.toSet()));
         }
 
-        return userRepository.save(user);
+        User saved = userRepository.saveAndFlush(user);
+        UserPortfolioDTO result = userMapper.toPortfolioDTO(saved);
+        System.out.println("DEBUG: Returning " + result.getSocialLinks().size() + " social links for " + user.getUsername());
+        for (com.connect.myapp.domain.Users.dto.SocialLinkDTO sl : result.getSocialLinks()) {
+            System.out.println("DEBUG: Link platform=" + sl.getPlatform() + ", url=" + sl.getUrl());
+        }
+        return result;
     }
 
     @Transactional(readOnly = true)
