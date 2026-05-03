@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -316,11 +317,41 @@ public class UserController {
             
             // Map onboarding social links to DTO
             List<com.connect.myapp.domain.Users.dto.SocialLinkDTO> socialLinks = new ArrayList<>();
-            if (linkedin != null && !linkedin.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "LINKEDIN", linkedin, "LinkedIn"));
-            if (github != null && !github.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "GITHUB", github, "GitHub"));
-            if (instagram != null && !instagram.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "INSTAGRAM", instagram, "Instagram"));
-            if (website != null && !website.isBlank()) socialLinks.add(new com.connect.myapp.domain.Users.dto.SocialLinkDTO(null, "PORTFOLIO", website, "Portfolio"));
+            System.out.println("DEBUG: save-profile linkedin=" + linkedin);
+            if (linkedin != null && !linkedin.isBlank()) {
+                socialLinks.add(com.connect.myapp.domain.Users.dto.SocialLinkDTO.builder()
+                    .platform("LINKEDIN")
+                    .url(linkedin)
+                    .label("LinkedIn")
+                    .build());
+            }
+            if (github != null && !github.isBlank()) {
+                socialLinks.add(com.connect.myapp.domain.Users.dto.SocialLinkDTO.builder()
+                    .platform("GITHUB")
+                    .url(github)
+                    .label("GitHub")
+                    .build());
+            }
+            if (instagram != null && !instagram.isBlank()) {
+                socialLinks.add(com.connect.myapp.domain.Users.dto.SocialLinkDTO.builder()
+                    .platform("INSTAGRAM")
+                    .url(instagram)
+                    .label("Instagram")
+                    .build());
+            }
+            if (website != null && !website.isBlank()) {
+                socialLinks.add(com.connect.myapp.domain.Users.dto.SocialLinkDTO.builder()
+                    .platform("PORTFOLIO")
+                    .url(website)
+                    .label("Portfolio")
+                    .build());
+            }
             
+            System.out.println("DEBUG: socialLinks to save: " + socialLinks.size());
+            for (com.connect.myapp.domain.Users.dto.SocialLinkDTO sl : socialLinks) {
+                System.out.println("DEBUG:   - " + sl.getPlatform() + ": " + sl.getUrl());
+            }
+
             if (!socialLinks.isEmpty()) {
                 updateDTO.setSocialLinks(socialLinks);
             }
