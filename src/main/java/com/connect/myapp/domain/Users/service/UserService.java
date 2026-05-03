@@ -286,14 +286,7 @@ public class UserService {
         return userRepository.findByEmail(email)
                 .filter(user -> user.getStatus() != UserStatus.DELETED && 
                                user.getStatus() != UserStatus.DEACTIVATED)
-                .map(user -> {
-                    UserPortfolioDTO dto = userMapper.toPortfolioDTO(user);
-                    System.out.println("DEBUG: Fetching by email=" + email + ", socialLinks=" + (dto.getSocialLinks() != null ? dto.getSocialLinks().size() : "null"));
-                    if (dto.getSocialLinks() != null) {
-                        dto.getSocialLinks().forEach(sl -> System.out.println("DEBUG:   - " + sl.getPlatform() + ": " + sl.getUrl()));
-                    }
-                    return dto;
-                });
+                .map(userMapper::toPortfolioDTO);
     }
 
     @Transactional(readOnly = true)
@@ -301,14 +294,7 @@ public class UserService {
         return userRepository.findByUsername(username)
                 .filter(user -> user.getStatus() != UserStatus.DELETED && 
                                user.getStatus() != UserStatus.DEACTIVATED)
-                .map(user -> {
-                    UserPortfolioDTO dto = userMapper.toPortfolioDTO(user);
-                    System.out.println("DEBUG: Fetching by username=" + username + ", socialLinks=" + (dto.getSocialLinks() != null ? dto.getSocialLinks().size() : "null"));
-                    if (dto.getSocialLinks() != null) {
-                        dto.getSocialLinks().forEach(sl -> System.out.println("DEBUG:   - " + sl.getPlatform() + ": " + sl.getUrl()));
-                    }
-                    return dto;
-                });
+                .map(userMapper::toPortfolioDTO);
     }
 
     private String sanitizeUrl(String url) {
@@ -333,10 +319,6 @@ public class UserService {
     }
 
     public UserPortfolioDTO updateProfile(UUID userId, UserPortfolioDTO updateDTO) {
-        System.out.println("DEBUG: updateProfile for " + userId + ", incoming links: " + (updateDTO.getSocialLinks() != null ? updateDTO.getSocialLinks().size() : 0));
-        if (updateDTO.getSocialLinks() != null) {
-            updateDTO.getSocialLinks().forEach(sl -> System.out.println("DEBUG:   - INCOMING: " + sl.getPlatform() + ": " + sl.getUrl()));
-        }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 

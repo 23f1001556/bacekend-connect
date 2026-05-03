@@ -317,7 +317,6 @@ public class UserController {
             
             // Map onboarding social links to DTO
             List<com.connect.myapp.domain.Users.dto.SocialLinkDTO> socialLinks = new ArrayList<>();
-            System.out.println("DEBUG: save-profile linkedin=" + linkedin);
             if (linkedin != null && !linkedin.isBlank()) {
                 socialLinks.add(com.connect.myapp.domain.Users.dto.SocialLinkDTO.builder()
                     .platform("LINKEDIN")
@@ -345,11 +344,6 @@ public class UserController {
                     .url(website)
                     .label("Portfolio")
                     .build());
-            }
-            
-            System.out.println("DEBUG: socialLinks to save: " + socialLinks.size());
-            for (com.connect.myapp.domain.Users.dto.SocialLinkDTO sl : socialLinks) {
-                System.out.println("DEBUG:   - " + sl.getPlatform() + ": " + sl.getUrl());
             }
 
             if (!socialLinks.isEmpty()) {
