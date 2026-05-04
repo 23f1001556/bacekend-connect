@@ -204,6 +204,7 @@ public class AdminService {
         return userRepository.findById(id).orElse(null);
     }
 
+    @org.springframework.cache.annotation.Cacheable(value = "admin_stats", key = "'system_stats'")
     public Map<String, Object> getSystemStats(UUID adminId) {
         validateAdmin(adminId);
 
