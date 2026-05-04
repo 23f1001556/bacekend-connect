@@ -20,4 +20,5 @@ public class SubjectResourceDTO {
     private Integer downvotes;
     private boolean pinned;
     private LocalDateTime createdAt;
+    private Integer currentUserVote; // 1, -1, or 0
 }

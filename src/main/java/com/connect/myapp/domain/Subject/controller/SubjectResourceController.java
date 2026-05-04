@@ -41,7 +41,12 @@ public class SubjectResourceController {
 
     /** Get all resources for a specific subject. */
     @GetMapping("/{subject}")
-    public ResponseEntity<List<SubjectResourceDTO>> getResources(@PathVariable String subject) {
+    public ResponseEntity<List<SubjectResourceDTO>> getResources(
+            @PathVariable String subject,
+            @RequestHeader(value = "X-User-Id", required = false) UUID userId) {
+        if (userId != null) {
+            return ResponseEntity.ok(resourceService.getResourcesBySubjectWithUser(subject, userId));
+        }
         return ResponseEntity.ok(resourceService.getResourcesBySubject(subject));
     }
 

@@ -71,7 +71,7 @@ public class SubjectResourceService {
                 .build();
 
         SubjectResource saved = resourceRepository.save(resource);
-        return mapToDTO(saved);
+        return mapToDTO(saved, userId);
     }
 
     public void reclaimOrphanedResources(User user) {
@@ -101,7 +101,7 @@ public class SubjectResourceService {
         if (dto.getTitle() != null) resource.setTitle(dto.getTitle());
         if (dto.getUrl() != null) resource.setUrl(dto.getUrl());
 
-        return mapToDTO(resourceRepository.save(resource));
+        return mapToDTO(resourceRepository.save(resource), requesterId);
     }
 
     public void deleteResource(UUID requesterId, Long resourceId) {
@@ -135,7 +135,7 @@ public class SubjectResourceService {
                 .orElseThrow(() -> new RuntimeException("Subject not found: " + trimmedName));
 
         return resourceRepository.findBySubject(subject).stream()
-                .map(this::mapToDTO)
+                .map(r -> mapToDTO(r, null))
                 .collect(Collectors.toList());
 
     }
@@ -145,7 +145,22 @@ public class SubjectResourceService {
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
 
         return resourceRepository.findBySubject(subject).stream()
-                .map(this::mapToDTO)
+                .map(r -> mapToDTO(r, null))
+                .collect(Collectors.toList());
+    }
+
+    public List<SubjectResourceDTO> getResourcesBySubjectWithUser(String subjectName, UUID userId) {
+        String trimmedName = subjectName.trim();
+        Subject subject = subjectRepository.findByName(trimmedName)
+                .or(() -> {
+                    return subjectRepository.findAll().stream()
+                            .filter(s -> s.getName().equalsIgnoreCase(trimmedName))
+                            .findFirst();
+                })
+                .orElseThrow(() -> new RuntimeException("Subject not found: " + trimmedName));
+
+        return resourceRepository.findBySubject(subject).stream()
+                .map(r -> mapToDTO(r, userId))
                 .collect(Collectors.toList());
     }
     
@@ -214,13 +229,24 @@ public class SubjectResourceService {
         resourceRepository.save(resource);
     }
 
-    private SubjectResourceDTO mapToDTO(SubjectResource resource) {
+    private SubjectResourceDTO mapToDTO(SubjectResource resource, UUID userId) {
         String authorName = "Community";
         UUID authorId = null;
         if (resource.getAuthor() != null) {
             authorName = resource.getAuthor().getFirstName() + " " + resource.getAuthor().getLastName();
             authorId = resource.getAuthor().getId();
         }
+
+        Integer currentUserVote = 0;
+        if (userId != null) {
+            User user = userRepository.findById(userId).orElse(null);
+            if (user != null) {
+                currentUserVote = voteRepository.findByUserAndResource(user, resource)
+                        .map(ResourceVote::getVoteValue)
+                        .orElse(0);
+            }
+        }
+
         return SubjectResourceDTO.builder()
                 .id(resource.getId())
                 .title(resource.getTitle())
@@ -231,6 +257,7 @@ public class SubjectResourceService {
                 .downvotes(resource.getDownvotes())
                 .pinned(resource.isPinned())
                 .createdAt(resource.getCreatedAt())
+                .currentUserVote(currentUserVote)
                 .build();
     }
 }
