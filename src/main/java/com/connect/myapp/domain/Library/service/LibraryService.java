@@ -21,11 +21,6 @@ public class LibraryService {
     private final LibraryRepository libraryRepository;
     private final Path root = Paths.get("uploads/library");
 
-    // Simple cache to minimize DB hits for free tier
-    private List<LibraryDocumentDTO> cachedLatestDocs = null;
-    private long lastCacheUpdate = 0;
-    private static final long CACHE_TTL = 10 * 60 * 1000; // 10 minutes
-
     public void init() {
         try {
             Files.createDirectories(root);
@@ -34,6 +29,7 @@ public class LibraryService {
         }
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "latest_library", allEntries = true)
     public LibraryDocumentDTO addLink(String title, String url, String category, User uploader) {
         String finalCategory = (category == null || category.trim().isEmpty()) ? "General" : category.trim();
         LibraryDocument doc = LibraryDocument.builder()
@@ -43,10 +39,7 @@ public class LibraryService {
                 .fileType("URL")
                 .uploader(uploader)
                 .build();
-        LibraryDocumentDTO saved = mapToDTO(libraryRepository.save(doc));
-        // Invalidate cache
-        cachedLatestDocs = null;
-        return saved;
+        return mapToDTO(libraryRepository.save(doc));
     }
 
     public List<LibraryDocumentDTO> getAllDocuments() {
@@ -55,19 +48,11 @@ public class LibraryService {
                 .collect(Collectors.toList());
     }
 
+    @org.springframework.cache.annotation.Cacheable(value = "latest_library")
     public List<LibraryDocumentDTO> getLatestDocuments() {
-        long now = System.currentTimeMillis();
-        if (cachedLatestDocs != null && (now - lastCacheUpdate) < CACHE_TTL) {
-            return cachedLatestDocs;
-        }
-
-        List<LibraryDocumentDTO> freshDocs = libraryRepository.findTop20ByOrderByCreatedAtDesc().stream()
+        return libraryRepository.findTop20ByOrderByCreatedAtDesc().stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
-        
-        cachedLatestDocs = freshDocs;
-        lastCacheUpdate = now;
-        return freshDocs;
     }
 
     public LibraryDocumentDTO editLink(Long id, String title, String url, String category) {

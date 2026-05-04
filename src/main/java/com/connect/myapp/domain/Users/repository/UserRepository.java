@@ -24,11 +24,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
         boolean existsByEmail(String email);
 
-        @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u FROM User u " +
-                        "LEFT JOIN FETCH u.subjects us " +
-                        "LEFT JOIN FETCH us.subject " +
-                        "WHERE u.status = com.connect.myapp.domain.Users.entity.enums.UserStatus.ACTIVE")
-        List<User> findAllWithDirectoryData();
+        @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.status = :status OR u.status IS NULL")
+        List<User> findAllActive(@org.springframework.data.repository.query.Param("status") com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
         List<User> findByStatusAndFirstNameContainingIgnoreCaseOrStatusAndLastNameContainingIgnoreCaseOrStatusAndUsernameContainingIgnoreCase(
                         com.connect.myapp.domain.Users.entity.enums.UserStatus status1, String firstName, 

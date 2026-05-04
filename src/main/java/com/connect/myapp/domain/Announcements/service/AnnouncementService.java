@@ -40,25 +40,12 @@ public class AnnouncementService {
                 .collect(Collectors.toList());
     }
 
-    // Cache for unread counts to reduce polling impact
-    private final java.util.Map<String, Long> unreadCountCache = new java.util.concurrent.ConcurrentHashMap<>();
-    private final java.util.Map<String, Long> unreadCacheTime = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final long UNREAD_CACHE_TTL = 60 * 1000; // 60 seconds
-
+    @org.springframework.cache.annotation.Cacheable(value = "unread_announcements", key = "#since")
     public long getUnreadCountSince(String since) {
-        long now = System.currentTimeMillis();
-        if (unreadCountCache.containsKey(since) && (now - unreadCacheTime.getOrDefault(since, 0L)) < UNREAD_CACHE_TTL) {
-            return unreadCountCache.get(since);
-        }
-
         try {
             // Handle ISO-8601 strings with 'Z' or offsets by parsing as OffsetDateTime first
             java.time.LocalDateTime cutoff = java.time.OffsetDateTime.parse(since).toLocalDateTime();
-            long count = announcementRepository.countByStatusAndCreatedAtAfter(AnnouncementStatus.ACTIVE, cutoff);
-            
-            unreadCountCache.put(since, count);
-            unreadCacheTime.put(since, now);
-            return count;
+            return announcementRepository.countByStatusAndCreatedAtAfter(AnnouncementStatus.ACTIVE, cutoff);
         } catch (Exception e) {
             return 0;
         }

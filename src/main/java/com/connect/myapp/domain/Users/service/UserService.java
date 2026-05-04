@@ -281,6 +281,7 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    @org.springframework.cache.annotation.Cacheable(value = "user_profile", key = "#email")
     @Transactional(readOnly = true)
     public Optional<UserPortfolioDTO> getUserDtoByEmail(String email) {
         return userRepository.findByEmail(email)
@@ -289,6 +290,7 @@ public class UserService {
                 .map(userMapper::toPortfolioDTO);
     }
 
+    @org.springframework.cache.annotation.Cacheable(value = "user_profile", key = "#username")
     @Transactional(readOnly = true)
     public Optional<UserPortfolioDTO> getUserDtoByUsername(String username) {
         return userRepository.findByUsername(username)
@@ -318,6 +320,7 @@ public class UserService {
         return "fa-bolt";
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = {"user_profile", "user_directory"}, allEntries = true)
     public UserPortfolioDTO updateProfile(UUID userId, UserPortfolioDTO updateDTO) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -405,10 +408,11 @@ public class UserService {
         return userMapper.toPortfolioDTO(saved);
     }
 
+    @org.springframework.cache.annotation.Cacheable(value = "user_directory")
     @Transactional(readOnly = true)
     public List<UserPortfolioDTO> getAllDirectoryUsers() {
-        return userRepository.findAllWithDirectoryData().stream()
-                .map(userMapper::toPortfolioDTO)
+        return userRepository.findAllActive(UserStatus.ACTIVE).stream()
+                .map(userMapper::toBasicDTO)
                 .collect(Collectors.toList());
     }
 
