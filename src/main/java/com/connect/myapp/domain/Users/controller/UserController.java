@@ -60,6 +60,22 @@ public class UserController {
     }
 
     /**
+     * GET /profile — alias for /me. Returns the currently authenticated user's profile.
+     * Prevents 500 errors from any frontend component that calls the bare /profile path.
+     */
+    @GetMapping("/profile")
+    public ResponseEntity<UserPortfolioDTO> getMyProfile(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String email = principal.getAttribute("email");
+        return userService.getUserDtoByEmail(email)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+    }
+
+    /**
      * Update own profile.
      */
     @PutMapping("/profile")
@@ -80,7 +96,7 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        UserPortfolioDTO updatedUserDto = userService.updateProfile(user.getId(), updateDTO);
+        UserPortfolioDTO updatedUserDto = userService.updateProfile(user.getEmail(), updateDTO);
         return ResponseEntity.ok(updatedUserDto);
     }
 
@@ -362,7 +378,7 @@ public class UserController {
                 updateDTO.setSocialLinks(socialLinks);
             }
             
-            userService.updateProfile(user.getId(), updateDTO);
+            userService.updateProfile(user.getEmail(), updateDTO);
         }
         response.sendRedirect(frontendUrl + "/dashboard/users/flow");
     }

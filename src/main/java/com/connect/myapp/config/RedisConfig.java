@@ -41,7 +41,16 @@ public class RedisConfig {
     }
 
     @Bean
-    public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+    public org.springframework.cache.CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+        // Test Redis connectivity first — if Redis is down, fall back to in-memory cache
+        // so the app can still start in local dev environments without Redis running.
+        try {
+            connectionFactory.getConnection().ping();
+        } catch (Exception e) {
+            System.err.println("[CacheConfig] Redis unavailable (" + e.getMessage() + "). Falling back to in-memory cache.");
+            return new org.springframework.cache.concurrent.ConcurrentMapCacheManager();
+        }
+
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
         mapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance, ObjectMapper.DefaultTyping.NON_FINAL);

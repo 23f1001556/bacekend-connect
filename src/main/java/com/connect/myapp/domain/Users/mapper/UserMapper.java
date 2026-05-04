@@ -32,9 +32,16 @@ public class UserMapper {
                                 .city(user.getCity())
                                 .currentCompany(user.getCurrentCompany())
                                 .currentSubjects(user.getSubjects().stream()
-                                                .map(us -> new SubjectDTO(
-                                                                us.getSubject().getName(),
-                                                                us.getSubject().getName()))
+                                                .filter(us -> us != null && us.getSubject() != null)
+                                                .map(us -> {
+                                                        SubjectDTO dto = new SubjectDTO();
+                                                        dto.setId(us.getSubject().getId());
+                                                        dto.setSubjectCode(us.getSubject().getName()); // Use name as code if no separate code exists
+                                                        dto.setSubjectName(us.getSubject().getName());
+                                                        dto.setName(us.getSubject().getName());
+                                                        dto.setShareToken(us.getSubject().getShareToken());
+                                                        return dto;
+                                                })
                                                 .collect(Collectors.toSet()))
                                 .role(user.getRole())
                                 .status(user.getStatus())
@@ -47,6 +54,7 @@ public class UserMapper {
                                                                 .build())
                                                 .collect(Collectors.toList()))
                                 .skills(user.getSkills().stream()
+                                                .filter(sk -> sk != null && sk.getSkill() != null)
                                                 .map(sk -> new UserSkillDTO(sk.getSkill().getName(),
                                                                 sk.getSkill().getIcon()))
                                                 .collect(Collectors.toList()))

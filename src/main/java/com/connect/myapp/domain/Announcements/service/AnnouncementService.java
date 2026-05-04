@@ -332,4 +332,19 @@ public class AnnouncementService {
                 .comments(commentDTOs)
                 .build();
     }
+
+    /**
+     * Returns the count of active announcements published after the given ISO timestamp.
+     * Used by the navbar notification badge to show unread post counts.
+     */
+    public long getUnreadCountSince(String since) {
+        try {
+            java.time.LocalDateTime sinceDate = java.time.LocalDateTime.parse(
+                since, java.time.format.DateTimeFormatter.ISO_DATE_TIME);
+            return announcementRepository.countByStatusAndCreatedAtAfter(
+                AnnouncementStatus.ACTIVE, sinceDate);
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
 }
