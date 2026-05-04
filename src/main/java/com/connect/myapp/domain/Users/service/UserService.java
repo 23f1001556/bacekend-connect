@@ -203,7 +203,7 @@ public class UserService {
         if (registrationDTO.getLinkedin() != null && !registrationDTO.getLinkedin().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.LINKEDIN)
-                .url(sanitizeUrl(registrationDTO.getLinkedin()))
+                .url(normalizeSocialLink(registrationDTO.getLinkedin(), "LINKEDIN"))
                 .label("LinkedIn")
                 .user(savedUser)
                 .build());
@@ -211,7 +211,7 @@ public class UserService {
         if (registrationDTO.getGithub() != null && !registrationDTO.getGithub().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.GITHUB)
-                .url(sanitizeUrl(registrationDTO.getGithub()))
+                .url(normalizeSocialLink(registrationDTO.getGithub(), "GITHUB"))
                 .label("GitHub")
                 .user(savedUser)
                 .build());
@@ -219,7 +219,7 @@ public class UserService {
         if (registrationDTO.getInstagram() != null && !registrationDTO.getInstagram().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.INSTAGRAM)
-                .url(sanitizeUrl(registrationDTO.getInstagram()))
+                .url(normalizeSocialLink(registrationDTO.getInstagram(), "INSTAGRAM"))
                 .label("Instagram")
                 .user(savedUser)
                 .build());
@@ -227,7 +227,7 @@ public class UserService {
         if (registrationDTO.getWebsite() != null && !registrationDTO.getWebsite().isBlank()) {
             socialLinks.add(com.connect.myapp.domain.Users.entity.SocialLink.builder()
                 .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform.PORTFOLIO)
-                .url(sanitizeUrl(registrationDTO.getWebsite()))
+                .url(normalizeSocialLink(registrationDTO.getWebsite(), "GENERAL"))
                 .label("Portfolio")
                 .user(savedUser)
                 .build());
@@ -302,15 +302,47 @@ public class UserService {
                 .map(userMapper::toPortfolioDTO);
     }
 
-    private String sanitizeUrl(String url) {
-        if (url == null || url.isBlank()) return url;
-        String trimmed = url.trim();
-        // If it starts with common protocols, keep it as is (but ensure https if possible)
-        if (trimmed.toLowerCase().startsWith("http://") || trimmed.toLowerCase().startsWith("https://")) {
-            return trimmed;
+    private String normalizeSocialLink(String input, String platform) {
+        if (input == null || input.isBlank()) return input;
+        String clean = input.trim().split("\\?")[0]; // Strip tracking params immediately
+        
+        // Remove trailing slashes
+        if (clean.endsWith("/")) clean = clean.substring(0, clean.length() - 1);
+
+        if ("LINKEDIN".equalsIgnoreCase(platform)) {
+            if (clean.contains("linkedin.com/in/")) {
+                // Keep the path after /in/
+                String handle = clean.substring(clean.indexOf("/in/") + 4);
+                return "https://www.linkedin.com/in/" + handle;
+            } else if (!clean.contains("linkedin.com")) {
+                // Assume it's just a handle
+                return "https://www.linkedin.com/in/" + clean.replaceAll("^@+", "");
+            }
+        } else if ("GITHUB".equalsIgnoreCase(platform)) {
+            if (clean.contains("github.com/")) {
+                String handle = clean.substring(clean.indexOf("github.com/") + 11);
+                return "https://github.com/" + handle;
+            } else if (!clean.contains("github.com")) {
+                return "https://github.com/" + clean.replaceAll("^@+", "");
+            }
+        } else if ("INSTAGRAM".equalsIgnoreCase(platform)) {
+            if (clean.contains("instagram.com/")) {
+                String handle = clean.substring(clean.indexOf("instagram.com/") + 14);
+                return "https://www.instagram.com/" + handle;
+            } else if (!clean.contains("instagram.com")) {
+                return "https://www.instagram.com/" + clean.replaceAll("^@+", "");
+            }
         }
-        // Default to https:// for everything else
-        return "https://" + trimmed.replaceAll("^/+", "");
+
+        // Default sanitization for general URLs
+        if (clean.toLowerCase().startsWith("http://") || clean.toLowerCase().startsWith("https://")) {
+            return clean;
+        }
+        return "https://" + clean.replaceAll("^/+", "");
+    }
+
+    private String sanitizeUrl(String url) {
+        return normalizeSocialLink(url, "GENERAL");
     }
 
     private String determineIcon(String skillName) {
@@ -365,7 +397,7 @@ public class UserService {
                     .map(dto -> com.connect.myapp.domain.Users.entity.SocialLink.builder()
                             .platform(com.connect.myapp.domain.Users.entity.enums.SocialPlatform
                                     .fromString(dto.getPlatform()))
-                            .url(sanitizeUrl(dto.getUrl()))
+                            .url(normalizeSocialLink(dto.getUrl(), dto.getPlatform()))
                             .label(dto.getLabel())
                             .user(user)
                             .build())
