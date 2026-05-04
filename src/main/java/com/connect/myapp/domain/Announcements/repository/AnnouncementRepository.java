@@ -18,4 +18,6 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, UUID
     void deleteByCreatedAtBefore(java.time.LocalDateTime date);
 
     List<Announcement> findAllByAuthorIsNullAndAuthorEmail(String authorEmail);
+
+    long countByStatusAndCreatedAtAfter(AnnouncementStatus status, java.time.LocalDateTime date);
 }

@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LibraryRepository extends JpaRepository<LibraryDocument, Long> {
+    java.util.List<LibraryDocument> findTop20ByOrderByCreatedAtDesc();
 }

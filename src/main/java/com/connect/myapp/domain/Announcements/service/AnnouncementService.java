@@ -40,6 +40,16 @@ public class AnnouncementService {
                 .collect(Collectors.toList());
     }
 
+    public long getUnreadCountSince(String since) {
+        try {
+            // Handle ISO-8601 strings with 'Z' or offsets by parsing as OffsetDateTime first
+            java.time.LocalDateTime cutoff = java.time.OffsetDateTime.parse(since).toLocalDateTime();
+            return announcementRepository.countByStatusAndCreatedAtAfter(AnnouncementStatus.ACTIVE, cutoff);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
         User author = validateUserExists(authorId);
 

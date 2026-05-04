@@ -47,6 +47,14 @@ public class AnnouncementController {
     }
 
     /**
+     * Get count of new announcements since a specific timestamp.
+     */
+    @GetMapping("/unread-count")
+    public ResponseEntity<Long> getUnreadCount(@RequestParam String since) {
+        return ResponseEntity.ok(announcementService.getUnreadCountSince(since));
+    }
+
+    /**
      * Create a new announcement.
      * Restricted to Moderators or Admins.
      */

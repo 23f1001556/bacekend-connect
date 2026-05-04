@@ -47,6 +47,12 @@ public class LibraryService {
                 .collect(Collectors.toList());
     }
 
+    public List<LibraryDocumentDTO> getLatestDocuments() {
+        return libraryRepository.findTop20ByOrderByCreatedAtDesc().stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
     public LibraryDocumentDTO editLink(Long id, String title, String url, String category) {
         LibraryDocument doc = libraryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Document not found"));

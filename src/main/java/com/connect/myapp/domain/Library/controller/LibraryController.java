@@ -33,6 +33,11 @@ public class LibraryController {
         return ResponseEntity.ok(libraryService.getAllDocuments());
     }
 
+    @GetMapping("/latest")
+    public ResponseEntity<List<LibraryDocumentDTO>> getLatestDocuments() {
+        return ResponseEntity.ok(libraryService.getLatestDocuments());
+    }
+
     @PostMapping("/add")
     public ResponseEntity<?> addLibraryLink(
             @RequestParam("title") String title,
