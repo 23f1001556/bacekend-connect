@@ -422,12 +422,15 @@ public class UserService {
         org.springframework.data.domain.Page<com.connect.myapp.domain.Users.entity.User> page = 
                 userRepository.findByFiltersPaginated(search, isProfessional, state, pageable);
         
+        long grandTotal = userRepository.count(); // We can cache this if needed
+        
         return com.connect.myapp.domain.Users.dto.PaginatedResponse.<UserPortfolioDTO>builder()
                 .content(page.getContent().stream().map(userMapper::toBasicDTO).collect(java.util.stream.Collectors.toList()))
                 .pageNumber(page.getNumber())
                 .pageSize(page.getSize())
                 .totalElements(page.getTotalElements())
                 .totalPages(page.getTotalPages())
+                .grandTotal(grandTotal)
                 .last(page.isLast())
                 .build();
     }

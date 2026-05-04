@@ -18,5 +18,6 @@ public class PaginatedResponse<T> implements Serializable {
     private int pageSize;
     private long totalElements;
     private int totalPages;
+    private long grandTotal;
     private boolean last;
 }
