@@ -211,8 +211,8 @@ public class AnnouncementService {
 
         // Rate Limiting: 10 seconds between comments
         commentRepository.findFirstByUserOrderByCreatedAtDesc(user).ifPresent(lastComment -> {
-            if (lastComment.getCreatedAt().plusSeconds(10).isAfter(java.time.LocalDateTime.now())) {
-                throw new RuntimeException("Slow down! Please wait 10 seconds between comments.");
+            if (lastComment.getCreatedAt().plusSeconds(3).isAfter(java.time.LocalDateTime.now())) {
+                throw new RuntimeException("Slow down! Please wait 3 seconds between comments.");
             }
         });
 
@@ -333,18 +333,4 @@ public class AnnouncementService {
                 .build();
     }
 
-    /**
-     * Returns the count of active announcements published after the given ISO timestamp.
-     * Used by the navbar notification badge to show unread post counts.
-     */
-    public long getUnreadCountSince(String since) {
-        try {
-            java.time.LocalDateTime sinceDate = java.time.LocalDateTime.parse(
-                since, java.time.format.DateTimeFormatter.ISO_DATE_TIME);
-            return announcementRepository.countByStatusAndCreatedAtAfter(
-                AnnouncementStatus.ACTIVE, sinceDate);
-        } catch (Exception e) {
-            return 0L;
-        }
-    }
 }

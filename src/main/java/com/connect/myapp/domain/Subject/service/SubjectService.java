@@ -94,6 +94,7 @@ public class SubjectService {
     /**
      * Assign a subject to a user by the AllSubject enum.
      */
+    @org.springframework.cache.annotation.CacheEvict(value = "all_subjects", allEntries = true)
     public UserSubject enrollUserInSubject(UUID userId, String subjectName) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -128,6 +129,7 @@ public class SubjectService {
      * Seed the database with all subjects from the AllSubject enum.
      * This is useful for initial setup.
      */
+    @org.springframework.cache.annotation.CacheEvict(value = "all_subjects", allEntries = true)
     public void seedSubjects() {
         for (AllSubject subjectEnum : AllSubject.values()) {
             String name = subjectEnum.name();

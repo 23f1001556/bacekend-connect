@@ -134,7 +134,7 @@ public class AdminService {
     /**
      * Add a new master subject to the system.
      */
-    @CacheEvict(value = "admin_stats", allEntries = true)
+    @CacheEvict(value = {"admin_stats", "all_subjects"}, allEntries = true)
     public com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject addMasterSubject(UUID actorId, String subjectName, String category) {
         // Allow all active users to contribute subjects
         User actor = userRepository.findById(actorId)
@@ -158,6 +158,7 @@ public class AdminService {
     /**
      * Delete a master subject and all its related data (Admin/Moderator).
      */
+    @CacheEvict(value = {"admin_stats", "all_subjects"}, allEntries = true)
     public void deleteMasterSubject(UUID actorId, Long subjectId) {
         validateAdminOrModerator(actorId);
         com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = subjectRepository.findById(subjectId)
