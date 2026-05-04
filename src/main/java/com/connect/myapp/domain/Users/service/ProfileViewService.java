@@ -41,23 +41,25 @@ public class ProfileViewService {
 
     @Transactional(readOnly = true)
     public List<ProfileViewDTO> getUnseenViews(UUID userId) {
-        User user = userRepository.findById(userId).orElseThrow();
-        return profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user)
-                .stream()
-                .map(v -> ProfileViewDTO.builder()
-                        .viewerId(v.getViewer().getId().toString())
-                        .viewerName(v.getViewer().getFirstName() + " " + v.getViewer().getLastName())
-                        .viewerCollegeId(v.getViewer().getCollegeId())
-                        .viewerImage(v.getViewer().getProfilePicUrl())
-                        .viewTime(v.getViewTime())
-                        .build())
-                .collect(Collectors.toList());
+        return userRepository.findById(userId)
+                .map(user -> profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user)
+                        .stream()
+                        .map(v -> ProfileViewDTO.builder()
+                                .viewerId(v.getViewer().getId().toString())
+                                .viewerName(v.getViewer().getFirstName() + " " + v.getViewer().getLastName())
+                                .viewerCollegeId(v.getViewer().getCollegeId())
+                                .viewerImage(v.getViewer().getProfilePicUrl())
+                                .viewTime(v.getViewTime())
+                                .build())
+                        .collect(Collectors.toList()))
+                .orElse(List.of());
     }
 
     @Transactional
     public void markAllAsSeen(UUID userId) {
-        User user = userRepository.findById(userId).orElseThrow();
-        List<ProfileView> views = profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user);
-        profileViewRepository.deleteAll(views);
+        userRepository.findById(userId).ifPresent(user -> {
+            List<ProfileView> views = profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user);
+            profileViewRepository.deleteAll(views);
+        });
     }
 }

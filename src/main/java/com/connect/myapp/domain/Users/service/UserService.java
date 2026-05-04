@@ -283,7 +283,7 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "user_profiles_v2", key = "#email")
+    @org.springframework.cache.annotation.Cacheable(value = "user_profiles_v2", key = "#email", unless = "#result == null")
     @Transactional(readOnly = true)
     public Optional<UserPortfolioDTO> getUserDtoByEmail(String email) {
         return userRepository.findByEmail(email)
@@ -292,7 +292,7 @@ public class UserService {
                 .map(userMapper::toPortfolioDTO);
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "user_profiles_v2", key = "#username")
+    @org.springframework.cache.annotation.Cacheable(value = "user_profiles_v2", key = "#username", unless = "#result == null")
     @Transactional(readOnly = true)
     public Optional<UserPortfolioDTO> getUserDtoByUsername(String username) {
         System.out.println(">>> [CACHE MISS] Fetching Profile for @" + username + " from DATABASE...");
