@@ -221,9 +221,12 @@ public class UserController {
      * Get paginated users for the community directory.
      */
     @GetMapping("/directory")
-    public ResponseEntity<org.springframework.data.domain.Page<UserPortfolioDTO>> getPaginatedDirectory(
+    public ResponseEntity<com.connect.myapp.domain.Users.dto.PaginatedResponse<UserPortfolioDTO>> getPaginatedDirectory(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String filter,
+            @RequestParam(required = false) String meState,
             @org.springframework.data.web.PageableDefault(size = 20) org.springframework.data.domain.Pageable pageable) {
-        return ResponseEntity.ok(userService.getPaginatedDirectoryUsers(pageable));
+        return ResponseEntity.ok(userService.getPaginatedDirectoryUsers(pageable, search, filter, meState));
     }
 
     /**

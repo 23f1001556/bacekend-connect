@@ -281,7 +281,7 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "user_profile", key = "#email")
+    @org.springframework.cache.annotation.Cacheable(value = "user_profiles_v2", key = "#email")
     @Transactional(readOnly = true)
     public Optional<UserPortfolioDTO> getUserDtoByEmail(String email) {
         return userRepository.findByEmail(email)
@@ -290,7 +290,7 @@ public class UserService {
                 .map(userMapper::toPortfolioDTO);
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "user_profile", key = "#username")
+    @org.springframework.cache.annotation.Cacheable(value = "user_profiles_v2", key = "#username")
     @Transactional(readOnly = true)
     public Optional<UserPortfolioDTO> getUserDtoByUsername(String username) {
         return userRepository.findByUsername(username)
@@ -320,9 +320,10 @@ public class UserService {
         return "fa-bolt";
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = {"user_profile", "user_directory"}, allEntries = true)
-    public UserPortfolioDTO updateProfile(UUID userId, UserPortfolioDTO updateDTO) {
-        User user = userRepository.findById(userId)
+    @org.springframework.cache.annotation.CacheEvict(value = {"user_profiles_v2", "user_directory_v2"}, allEntries = true)
+    @Transactional
+    public UserPortfolioDTO updateProfile(String email, UserPortfolioDTO updateDTO) {
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (updateDTO.getBio() != null)
@@ -408,14 +409,29 @@ public class UserService {
         return userMapper.toPortfolioDTO(saved);
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "user_directory", key = "'page_' + #pageable.pageNumber")
+    @org.springframework.cache.annotation.Cacheable(value = "user_directory_v2", 
+        key = "'page_' + #pageable.pageNumber + '_s_' + #search + '_f_' + #filter + '_st_' + #meState")
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<UserPortfolioDTO> getPaginatedDirectoryUsers(org.springframework.data.domain.Pageable pageable) {
-        return userRepository.findAllActivePaginated(UserStatus.ACTIVE, pageable)
-                .map(userMapper::toBasicDTO);
+    public com.connect.myapp.domain.Users.dto.PaginatedResponse<UserPortfolioDTO> getPaginatedDirectoryUsers(
+            org.springframework.data.domain.Pageable pageable, String search, String filter, String meState) {
+        
+        Boolean isProfessional = "PROFESSIONAL".equals(filter) ? true : null;
+        String state = "REGION".equals(filter) ? meState : null;
+        
+        org.springframework.data.domain.Page<com.connect.myapp.domain.Users.entity.User> page = 
+                userRepository.findByFiltersPaginated(search, isProfessional, state, pageable);
+        
+        return com.connect.myapp.domain.Users.dto.PaginatedResponse.<UserPortfolioDTO>builder()
+                .content(page.getContent().stream().map(userMapper::toBasicDTO).collect(java.util.stream.Collectors.toList()))
+                .pageNumber(page.getNumber())
+                .pageSize(page.getSize())
+                .totalElements(page.getTotalElements())
+                .totalPages(page.getTotalPages())
+                .last(page.isLast())
+                .build();
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "user_directory", key = "'all'")
+    @org.springframework.cache.annotation.Cacheable(value = "user_directory_v2", key = "'all'")
     @Transactional(readOnly = true)
     public List<UserPortfolioDTO> getAllDirectoryUsers() {
         System.out.println(">>> [CACHE MISS] Fetching Student Directory from DATABASE...");

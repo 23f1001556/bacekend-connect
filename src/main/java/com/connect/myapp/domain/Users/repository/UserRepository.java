@@ -32,8 +32,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             @org.springframework.data.repository.query.Param("status") com.connect.myapp.domain.Users.entity.enums.UserStatus status, 
             org.springframework.data.domain.Pageable pageable);
 
-        List<User> findByStatusAndFirstNameContainingIgnoreCaseOrStatusAndLastNameContainingIgnoreCaseOrStatusAndUsernameContainingIgnoreCase(
-                        com.connect.myapp.domain.Users.entity.enums.UserStatus status1, String firstName, 
-                        com.connect.myapp.domain.Users.entity.enums.UserStatus status2, String lastName, 
-                        com.connect.myapp.domain.Users.entity.enums.UserStatus status3, String username);
+        @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE (u.status = 'ACTIVE' OR u.status IS NULL) " +
+            "AND (:search IS NULL OR :search = '' OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:isProfessional IS NULL OR u.isProfessional = :isProfessional) " +
+            "AND (:state IS NULL OR u.state = :state)")
+        org.springframework.data.domain.Page<User> findByFiltersPaginated(
+            @org.springframework.data.repository.query.Param("search") String search,
+            @org.springframework.data.repository.query.Param("isProfessional") Boolean isProfessional,
+            @org.springframework.data.repository.query.Param("state") String state,
+            org.springframework.data.domain.Pageable pageable);
 }
