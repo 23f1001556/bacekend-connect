@@ -28,14 +28,17 @@ public class UserController {
 
     private final UserService userService;
     private final UserMapper userMapper;
+    private final com.connect.myapp.domain.Users.service.ProfileViewService profileViewService;
 
     private String frontendUrl;
 
     @Autowired
     public UserController(UserService userService, UserMapper userMapper,
+            com.connect.myapp.domain.Users.service.ProfileViewService profileViewService,
             @org.springframework.beans.factory.annotation.Value("${app.frontend-url}") String frontendUrl) {
         this.userService = userService;
         this.userMapper = userMapper;
+        this.profileViewService = profileViewService;
         // Take only the first URL for redirects
         this.frontendUrl = frontendUrl.split(",")[0].trim();
     }
@@ -381,5 +384,35 @@ public class UserController {
             userService.updateProfile(user.getEmail(), updateDTO);
         }
         response.sendRedirect(frontendUrl + "/dashboard/users/flow");
+    }
+
+    /**
+     * Record a profile view.
+     */
+    @PostMapping("/profile/{targetId}/view")
+    public ResponseEntity<Void> recordProfileView(
+            @RequestHeader("X-User-Id") UUID viewerId,
+            @PathVariable UUID targetId) {
+        profileViewService.recordView(viewerId, targetId);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Get unseen profile view notifications.
+     */
+    @GetMapping("/notifications/profile-views")
+    public ResponseEntity<List<com.connect.myapp.domain.Users.dto.ProfileViewDTO>> getProfileViewNotifications(
+            @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(profileViewService.getUnseenViews(userId));
+    }
+
+    /**
+     * Mark all profile views as seen.
+     */
+    @PostMapping("/notifications/profile-views/mark-seen")
+    public ResponseEntity<Void> markProfileViewsAsSeen(
+            @RequestHeader("X-User-Id") UUID userId) {
+        profileViewService.markAllAsSeen(userId);
+        return ResponseEntity.ok().build();
     }
 }

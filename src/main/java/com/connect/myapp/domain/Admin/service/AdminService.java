@@ -48,15 +48,11 @@ public class AdminService {
         this.userSubjectRepository = userSubjectRepository;
     }
 
-    public void logActivity(UUID userId, String path, String action) {
-        // Log activity logic removed for cleanup
-    }
 
     /**
      * View all users in the system.
      * Restricted to Admin.
      */
-    @Cacheable(value = "admin_users", key = "'all_users'")
     @Transactional(readOnly = true)
     public List<UserAdminDTO> getAllUsers(UUID adminId) {
         validateAdmin(adminId);
@@ -306,6 +302,7 @@ public class AdminService {
     }
 
     private UserAdminDTO mapToAdminDTO(User user) {
+        if (user == null) return null;
         return UserAdminDTO.builder()
                 .id(user.getId())
                 .username(user.getUsername())
@@ -313,22 +310,19 @@ public class AdminService {
                 .collegeId(user.getCollegeId())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
-                .role(user.getRole())
-                .status(user.getStatus())
+                .role(user.getRole() != null ? user.getRole() : UserRole.NORMAL_USER)
+                .status(user.getStatus() != null ? user.getStatus() : UserStatus.ACTIVE)
                 .authProvider(user.getAuthProvider())
                 .providerId(user.getProviderId())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .lastActive(user.getLastActive())
-                .academicLevel(user.getAcademicLevel() != null ? user.getAcademicLevel().name() : null)
+                .academicLevel(user.getAcademicLevel() != null ? user.getAcademicLevel().name() : "FOUNDATION")
                 .city(user.getCity())
                 .state(user.getState())
                 .isProfessional(user.isProfessional())
                 .profilePicUrl(user.getProfilePicUrl())
-                .skills(user.getSkills() != null ? user.getSkills().stream()
-                        .filter(s -> s != null && s.getSkill() != null)
-                        .map(s -> s.getSkill().getName())
-                        .collect(Collectors.toList()) : java.util.Collections.emptyList())
+                .skills(java.util.Collections.emptyList())
                 .build();
     }
 }

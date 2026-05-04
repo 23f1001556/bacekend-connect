@@ -452,10 +452,8 @@ public class UserService {
 
     public List<User> searchUsers(String query) {
         return userRepository
-                .findByStatusAndFirstNameContainingIgnoreCaseOrStatusAndLastNameContainingIgnoreCaseOrStatusAndUsernameContainingIgnoreCase(
-                        UserStatus.ACTIVE, query,
-                        UserStatus.ACTIVE, query,
-                        UserStatus.ACTIVE, query);
+                .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(
+                        query, query, query);
     }
 
     public boolean isUsernameTaken(String username) {

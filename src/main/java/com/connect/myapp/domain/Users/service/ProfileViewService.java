@@ -1,0 +1,63 @@
+package com.connect.myapp.domain.Users.service;
+
+import com.connect.myapp.domain.Users.dto.ProfileViewDTO;
+import com.connect.myapp.domain.Users.entity.ProfileView;
+import com.connect.myapp.domain.Users.entity.User;
+import com.connect.myapp.domain.Users.repository.ProfileViewRepository;
+import com.connect.myapp.domain.Users.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileViewService {
+    private final ProfileViewRepository profileViewRepository;
+    private final UserRepository userRepository;
+
+    @Transactional
+    public void recordView(UUID viewerId, UUID viewedId) {
+        if (viewerId.equals(viewedId)) return;
+
+        User viewer = userRepository.findById(viewerId).orElseThrow();
+        if ("ADMIN".equals(viewer.getRole())) return;
+        
+        User viewed = userRepository.findById(viewedId).orElseThrow();
+
+        ProfileView view = profileViewRepository.findByViewerAndViewed(viewer, viewed)
+                .orElse(ProfileView.builder()
+                        .viewer(viewer)
+                        .viewed(viewed)
+                        .build());
+
+        view.setViewTime(LocalDateTime.now());
+        view.setSeen(false);
+        profileViewRepository.save(view);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProfileViewDTO> getUnseenViews(UUID userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        return profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user)
+                .stream()
+                .map(v -> ProfileViewDTO.builder()
+                        .viewerId(v.getViewer().getId().toString())
+                        .viewerName(v.getViewer().getFirstName() + " " + v.getViewer().getLastName())
+                        .viewerCollegeId(v.getViewer().getCollegeId())
+                        .viewerImage(v.getViewer().getProfilePicUrl())
+                        .viewTime(v.getViewTime())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void markAllAsSeen(UUID userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        List<ProfileView> views = profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user);
+        profileViewRepository.deleteAll(views);
+    }
+}
