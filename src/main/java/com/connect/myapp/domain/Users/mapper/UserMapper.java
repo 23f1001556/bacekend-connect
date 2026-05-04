@@ -79,6 +79,7 @@ public class UserMapper {
                                 .status(user.getStatus())
                                 .academicLevel(user.getAcademicLevel() != null ? user.getAcademicLevel().name() : null)
                                 .isProfessional(user.isProfessional())
+                                .currentCompany(user.getCurrentCompany())
                                 .state(user.getState())
                                 .city(user.getCity())
                                 .build();

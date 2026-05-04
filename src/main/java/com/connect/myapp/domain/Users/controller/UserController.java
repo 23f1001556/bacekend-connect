@@ -272,7 +272,7 @@ public class UserController {
     public ResponseEntity<UserPortfolioDTO> getMe(
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal) {
         if (principal == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            return ResponseEntity.ok().build();
         }
 
         String email = principal.getAttribute("email");
