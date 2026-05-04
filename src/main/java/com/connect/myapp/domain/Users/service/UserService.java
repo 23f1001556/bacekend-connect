@@ -293,6 +293,7 @@ public class UserService {
     @org.springframework.cache.annotation.Cacheable(value = "user_profiles_v2", key = "#username")
     @Transactional(readOnly = true)
     public Optional<UserPortfolioDTO> getUserDtoByUsername(String username) {
+        System.out.println(">>> [CACHE MISS] Fetching Profile for @" + username + " from DATABASE...");
         return userRepository.findByUsername(username)
                 .filter(user -> user.getStatus() != UserStatus.DELETED && 
                                user.getStatus() != UserStatus.DEACTIVATED)
