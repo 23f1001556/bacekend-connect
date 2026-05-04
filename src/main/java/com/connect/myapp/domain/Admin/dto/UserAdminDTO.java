@@ -25,4 +25,5 @@ public class UserAdminDTO {
     private String providerId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime lastActive;
 }

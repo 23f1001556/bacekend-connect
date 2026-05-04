@@ -56,6 +56,7 @@ public class LibraryService {
                 .collect(Collectors.toList());
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "latest_library", allEntries = true)
     public LibraryDocumentDTO editLink(Long id, String title, String url, String category) {
         LibraryDocument doc = libraryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Document not found"));
@@ -73,16 +74,21 @@ public class LibraryService {
         return mapToDTO(libraryRepository.save(doc));
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "latest_library", allEntries = true)
     public void deleteDocument(Long id) {
         LibraryDocument doc = libraryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Document not found"));
         
-        // Delete file from filesystem
+        // Delete file from filesystem if it exists and is a local file
         try {
-            String filename = doc.getFileUrl().substring(doc.getFileUrl().lastIndexOf("/") + 1);
-            Files.deleteIfExists(this.root.resolve(filename));
-        } catch (IOException e) {
-            // Log error but continue deleting from DB
+            if (doc.getFileUrl() != null && doc.getFileUrl().contains("/")) {
+                String filename = doc.getFileUrl().substring(doc.getFileUrl().lastIndexOf("/") + 1);
+                if (filename != null && !filename.isEmpty()) {
+                    Files.deleteIfExists(this.root.resolve(filename));
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to delete file for document " + id + ": " + e.getMessage());
         }
         
         libraryRepository.delete(doc);

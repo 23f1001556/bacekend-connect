@@ -43,4 +43,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             @org.springframework.data.repository.query.Param("isProfessional") Boolean isProfessional,
             @org.springframework.data.repository.query.Param("state") String state,
             org.springframework.data.domain.Pageable pageable);
+
+        long countByLastActiveAfter(java.time.LocalDateTime timestamp);
 }

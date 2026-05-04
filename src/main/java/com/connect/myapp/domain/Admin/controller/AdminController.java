@@ -169,10 +169,11 @@ public class AdminController {
      */
     @PostMapping("/track")
     public ResponseEntity<Void> trackActivity(
+            @RequestHeader(value = "X-User-Id", required = false) UUID actorId,
             @RequestParam String path,
             @RequestParam String action) {
         // Log activity asynchronously or simply ignore for now to save performance
-        adminService.logActivity(null, path, action);
+        adminService.logActivity(actorId, path, action);
         return ResponseEntity.ok().build();
     }
 }

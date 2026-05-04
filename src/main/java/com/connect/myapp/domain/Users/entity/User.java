@@ -84,16 +84,21 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "last_active")
+    private LocalDateTime lastActive;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if (lastActive == null) lastActive = LocalDateTime.now();
         if (academicLevel == null) academicLevel = AcademicLevel.FOUNDATION; // Default for auto-registration
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+        lastActive = LocalDateTime.now();
     }
 
     // enums connected

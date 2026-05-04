@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import com.connect.myapp.domain.Admin.entity.SystemActivity;
 
 @Service
 @Transactional
@@ -30,7 +29,6 @@ public class AdminService {
     private final com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository;
     private final com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository;
     private final AnnouncementRepository announcementRepository;
-    private final com.connect.myapp.domain.Admin.repository.SystemActivityRepository systemActivityRepository;
     private final com.connect.myapp.domain.Subject.Repository.UserSubjectRepository userSubjectRepository;
 
     @Autowired
@@ -39,14 +37,12 @@ public class AdminService {
             com.connect.myapp.domain.Users.repository.SocialLinkRepository socialLinkRepository,
             com.connect.myapp.domain.Subject.Repository.SubjectResourceRepository subjectResourceRepository,
             AnnouncementRepository announcementRepository,
-            com.connect.myapp.domain.Admin.repository.SystemActivityRepository systemActivityRepository,
             com.connect.myapp.domain.Subject.Repository.UserSubjectRepository userSubjectRepository) {
         this.userRepository = userRepository;
         this.subjectRepository = subjectRepository;
         this.socialLinkRepository = socialLinkRepository;
         this.subjectResourceRepository = subjectResourceRepository;
         this.announcementRepository = announcementRepository;
-        this.systemActivityRepository = systemActivityRepository;
         this.userSubjectRepository = userSubjectRepository;
     }
 
@@ -131,6 +127,7 @@ public class AdminService {
     /**
      * Add a new master subject to the system.
      */
+    @CacheEvict(value = "admin_stats", allEntries = true)
     public com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject addMasterSubject(UUID actorId, String subjectName, String category) {
         // Allow all active users to contribute subjects
         User actor = userRepository.findById(actorId)
@@ -212,6 +209,11 @@ public class AdminService {
         Map<String, Object> stats = new HashMap<>();
 
         stats.put("totalUsers", allUsers.size());
+        
+        // Count Online Users (last 5 minutes)
+        java.time.LocalDateTime fiveMinutesAgo = java.time.LocalDateTime.now().minusMinutes(5);
+        long onlineUsers = userRepository.countByLastActiveAfter(fiveMinutesAgo);
+        stats.put("onlineUsers", onlineUsers);
 
         // Count by Academic Level
         Map<String, Long> levelStats = allUsers.stream()
@@ -246,49 +248,6 @@ public class AdminService {
                     u.getCreatedAt().toLocalDate().toString(), 
                     Collectors.counting()));
         stats.put("dailyGrowth", dailyGrowth);
-
-        // Traffic Heatmap (Day vs Hour)
-        stats.put("trafficHeatmap", systemActivityRepository.countByDayAndHour());
-
-        // System Health Calculation (Dynamic)
-        long freeMem = Runtime.getRuntime().freeMemory();
-        long totalMem = Runtime.getRuntime().totalMemory();
-        double usedRatio = (double) (totalMem - freeMem) / totalMem;
-        // Basic health heuristic: 100% minus a penalty for high memory pressure
-        double health = 100.0 - (usedRatio * 5.0); 
-        stats.put("systemHealth", Math.round(health * 10.0) / 10.0);
-
-        // Estimated Time Spent Distribution (Daily span per user)
-        List<SystemActivity> allActivities = systemActivityRepository.findAll();
-        Map<String, Long> timeSpentBuckets = new java.util.HashMap<>();
-        timeSpentBuckets.put("< 1 Min", 0L);
-        timeSpentBuckets.put("1-5 Mins", 0L);
-        timeSpentBuckets.put("5-15 Mins", 0L);
-        timeSpentBuckets.put("15-30 Mins", 0L);
-        timeSpentBuckets.put("30+ Mins", 0L);
-
-        // Group by User + Date
-        Map<String, List<SystemActivity>> sessions = allActivities.stream()
-                .filter(a -> a.getTimestamp() != null && a.getUserId() != null)
-                .collect(Collectors.groupingBy(a -> a.getUserId().toString() + "_" + a.getTimestamp().toLocalDate().toString()));
-
-        for (List<SystemActivity> session : sessions.values()) {
-            if (session.size() < 2) {
-                timeSpentBuckets.merge("< 1 Min", 1L, Long::sum);
-                continue;
-            }
-            
-            java.time.LocalDateTime start = session.stream().map(SystemActivity::getTimestamp).min(java.time.LocalDateTime::compareTo).get();
-            java.time.LocalDateTime end = session.stream().map(SystemActivity::getTimestamp).max(java.time.LocalDateTime::compareTo).get();
-            long minutes = java.time.Duration.between(start, end).toMinutes();
-
-            if (minutes < 1) timeSpentBuckets.merge("< 1 Min", 1L, Long::sum);
-            else if (minutes < 5) timeSpentBuckets.merge("1-5 Mins", 1L, Long::sum);
-            else if (minutes < 15) timeSpentBuckets.merge("5-15 Mins", 1L, Long::sum);
-            else if (minutes < 30) timeSpentBuckets.merge("15-30 Mins", 1L, Long::sum);
-            else timeSpentBuckets.merge("30+ Mins", 1L, Long::sum);
-        }
-        stats.put("timeSpentDistribution", timeSpentBuckets);
 
         return stats;
     }
@@ -326,6 +285,18 @@ public class AdminService {
         }
     }
 
+    /**
+     * Log user activity and update lastActive timestamp.
+     */
+    public void logActivity(UUID userId, String path, String action) {
+        if (userId == null) return;
+        
+        userRepository.findById(userId).ifPresent(user -> {
+            user.setLastActive(java.time.LocalDateTime.now());
+            userRepository.save(user);
+        });
+    }
+
     private UserAdminDTO mapToAdminDTO(User user) {
         return UserAdminDTO.builder()
                 .id(user.getId())
@@ -340,6 +311,7 @@ public class AdminService {
                 .providerId(user.getProviderId())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
+                .lastActive(user.getLastActive())
                 .build();
     }
 }
