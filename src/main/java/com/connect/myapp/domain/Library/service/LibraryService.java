@@ -21,6 +21,11 @@ public class LibraryService {
     private final LibraryRepository libraryRepository;
     private final Path root = Paths.get("uploads/library");
 
+    // Simple cache to minimize DB hits for free tier
+    private List<LibraryDocumentDTO> cachedLatestDocs = null;
+    private long lastCacheUpdate = 0;
+    private static final long CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+
     public void init() {
         try {
             Files.createDirectories(root);
@@ -38,7 +43,10 @@ public class LibraryService {
                 .fileType("URL")
                 .uploader(uploader)
                 .build();
-        return mapToDTO(libraryRepository.save(doc));
+        LibraryDocumentDTO saved = mapToDTO(libraryRepository.save(doc));
+        // Invalidate cache
+        cachedLatestDocs = null;
+        return saved;
     }
 
     public List<LibraryDocumentDTO> getAllDocuments() {
@@ -48,9 +56,18 @@ public class LibraryService {
     }
 
     public List<LibraryDocumentDTO> getLatestDocuments() {
-        return libraryRepository.findTop20ByOrderByCreatedAtDesc().stream()
+        long now = System.currentTimeMillis();
+        if (cachedLatestDocs != null && (now - lastCacheUpdate) < CACHE_TTL) {
+            return cachedLatestDocs;
+        }
+
+        List<LibraryDocumentDTO> freshDocs = libraryRepository.findTop20ByOrderByCreatedAtDesc().stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
+        
+        cachedLatestDocs = freshDocs;
+        lastCacheUpdate = now;
+        return freshDocs;
     }
 
     public LibraryDocumentDTO editLink(Long id, String title, String url, String category) {

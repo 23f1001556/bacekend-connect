@@ -22,6 +22,11 @@ public class SubjectService {
     private final UserSubjectRepository userSubjectRepository;
     private final UserRepository userRepository;
 
+    // Simple cache for shared subjects list
+    private List<Subject> cachedSubjects = null;
+    private long lastCacheUpdate = 0;
+    private static final long CACHE_TTL = 15 * 60 * 1000; // 15 minutes
+
     @Autowired
     public SubjectService(SubjectRepository subjectRepository,
             UserSubjectRepository userSubjectRepository,
@@ -36,6 +41,10 @@ public class SubjectService {
         seedSubjects();
     }
 
+    private void invalidateCache() {
+        cachedSubjects = null;
+    }
+
     /**
      * Bulk enroll a user in multiple subjects by names.
      */
@@ -43,6 +52,7 @@ public class SubjectService {
         if (subjectNames == null || subjectNames.isEmpty())
             return;
 
+        boolean subjectsCreated = false;
         for (String name : subjectNames) {
             Subject subject = subjectRepository.findByName(name)
                     .orElseGet(() -> {
@@ -62,6 +72,8 @@ public class SubjectService {
                 userSubjectRepository.save(userSubject);
             }
         }
+        // Invalidate cache if new subjects were potentially added (simplification)
+        invalidateCache();
     }
 
     /**
@@ -86,7 +98,15 @@ public class SubjectService {
      * Get all available subjects.
      */
     public List<Subject> getAllSubjects() {
-        return subjectRepository.findAll();
+        long now = System.currentTimeMillis();
+        if (cachedSubjects != null && (now - lastCacheUpdate) < CACHE_TTL) {
+            return cachedSubjects;
+        }
+
+        List<Subject> fresh = subjectRepository.findAll();
+        cachedSubjects = fresh;
+        lastCacheUpdate = now;
+        return fresh;
     }
 
     /**

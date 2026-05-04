@@ -6,5 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LibraryRepository extends JpaRepository<LibraryDocument, Long> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"uploader"})
     java.util.List<LibraryDocument> findTop20ByOrderByCreatedAtDesc();
 }
