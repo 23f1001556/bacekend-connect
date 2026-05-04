@@ -46,7 +46,21 @@ public class SubjectResourceService {
 
         String trimmedName = subjectName.trim();
         Subject subject = subjectRepository.findByNameIgnoreCase(trimmedName)
-                .orElseThrow(() -> new RuntimeException("Subject not found: '" + trimmedName + "'"));
+                .orElseGet(() -> {
+                    // Fallback: check if it's a valid Enum name
+                    try {
+                        com.connect.myapp.domain.Subject.entity.enums.AllSubject subjectEnum = 
+                            com.connect.myapp.domain.Subject.entity.enums.AllSubject.valueOf(trimmedName.toUpperCase());
+                        
+                        Subject s = Subject.builder()
+                                .name(subjectEnum.name())
+                                .category(subjectEnum.getCategory())
+                                .build();
+                        return subjectRepository.save(s);
+                    } catch (Exception e) {
+                        throw new RuntimeException("Subject not found and not a system enum: '" + trimmedName + "'");
+                    }
+                });
 
         SubjectResource resource = SubjectResource.builder()
                 .title(dto.getTitle())

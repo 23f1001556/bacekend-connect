@@ -4,9 +4,9 @@ import lombok.*;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "subjects", indexes = {
-    @Index(name = "idx_subject_name", columnList = "name"),
-    @Index(name = "idx_subject_token", columnList = "shareToken")
+@Table(name = "subject", indexes = {
+    @Index(name = "idx_sub_name", columnList = "name"),
+    @Index(name = "idx_sub_token", columnList = "shareToken")
 })
 @Getter
 @Setter

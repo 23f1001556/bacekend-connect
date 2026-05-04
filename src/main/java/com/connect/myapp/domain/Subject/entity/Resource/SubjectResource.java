@@ -60,6 +60,15 @@ public class SubjectResource {
     @Builder.Default
     private boolean pinned = false;
 
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+        if (upvotes == null) upvotes = 0;
+        if (downvotes == null) downvotes = 0;
+    }
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

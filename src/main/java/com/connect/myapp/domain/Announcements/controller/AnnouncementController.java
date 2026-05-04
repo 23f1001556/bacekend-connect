@@ -38,12 +38,18 @@ public class AnnouncementController {
     }
 
     /**
-     * Get all active announcements (Sorted by date).
-     * Any user can see these.
+     * Get active announcements with pagination and filtering.
      */
     @GetMapping
-    public ResponseEntity<List<AnnouncementDTO>> getAnnouncements(@RequestHeader(value = "X-User-Id", required = false) UUID userId) {
-        return ResponseEntity.ok(announcementService.getAllActiveAnnouncements(userId));
+    public ResponseEntity<com.connect.myapp.domain.Users.dto.PaginatedResponse<AnnouncementDTO>> getAnnouncements(
+            @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "ALL") String type) {
+        
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page, size);
+        return ResponseEntity.ok(announcementService.getPaginatedAnnouncements(userId, search, type, pageable));
     }
 
     /**

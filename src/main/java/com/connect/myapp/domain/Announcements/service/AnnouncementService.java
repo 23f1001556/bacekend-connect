@@ -34,10 +34,50 @@ public class AnnouncementService {
         this.commentRepository = commentRepository;
     }
 
-    public List<AnnouncementDTO> getAllActiveAnnouncements(UUID userId) {
-        return announcementRepository.findAllByStatusOrderByCreatedAtDesc(AnnouncementStatus.ACTIVE).stream()
+    @org.springframework.cache.annotation.Cacheable(value = "announcement_feed_v2", key = "#search + '_' + #type + '_' + #pageable.pageNumber")
+    public com.connect.myapp.domain.Users.dto.PaginatedResponse<AnnouncementDTO> getPaginatedAnnouncements(
+            UUID userId, 
+            String search, 
+            String type, 
+            org.springframework.data.domain.Pageable pageable) {
+        
+        com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType enumType = null;
+        if (type != null && !type.equals("ALL")) {
+            try { enumType = com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType.valueOf(type); } catch (Exception ignored) {}
+        }
+
+        org.springframework.data.domain.Page<Announcement> page = announcementRepository.findByFiltersPaginated(
+                AnnouncementStatus.ACTIVE, 
+                enumType, 
+                search, 
+                pageable);
+
+        long grandTotal = getCachedGrandTotal();
+
+        List<AnnouncementDTO> dtos = page.getContent().stream()
                 .map(ann -> mapToDTO(ann, userId))
                 .collect(Collectors.toList());
+
+        return com.connect.myapp.domain.Users.dto.PaginatedResponse.<AnnouncementDTO>builder()
+                .content(dtos)
+                .pageNumber(page.getNumber())
+                .pageSize(page.getSize())
+                .totalElements(page.getTotalElements())
+                .totalPages(page.getTotalPages())
+                .grandTotal(grandTotal)
+                .last(page.isLast())
+                .build();
+    }
+
+    public List<AnnouncementDTO> getAllActiveAnnouncements(UUID userId) {
+        return announcementRepository.findAllByStatusOrderByCreatedAtDesc(AnnouncementStatus.ACTIVE, org.springframework.data.domain.PageRequest.of(0, 100)).getContent().stream()
+                .map(ann -> mapToDTO(ann, userId))
+                .collect(Collectors.toList());
+    }
+
+    @org.springframework.cache.annotation.Cacheable(value = "announcement_stats", key = "'grand_total'")
+    public long getCachedGrandTotal() {
+        return announcementRepository.countByStatusAndCreatedAtAfter(AnnouncementStatus.ACTIVE, java.time.LocalDateTime.now().minusYears(10));
     }
 
     @org.springframework.cache.annotation.Cacheable(value = "unread_announcements", key = "#since")
@@ -51,6 +91,7 @@ public class AnnouncementService {
         }
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
         User author = validateUserExists(authorId);
 
@@ -78,6 +119,7 @@ public class AnnouncementService {
         }
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
     public AnnouncementDTO updateAnnouncement(UUID userId, UUID announcementId, AnnouncementDTO dto) {
         User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
@@ -102,6 +144,7 @@ public class AnnouncementService {
         return mapToDTO(announcementRepository.save(announcement), userId);
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
     public void deleteAnnouncement(UUID userId, UUID announcementId) {
         User user = validateUserExists(userId);
         Announcement ann = announcementRepository.findById(announcementId)
@@ -117,6 +160,7 @@ public class AnnouncementService {
         announcementRepository.deleteById(announcementId);
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
     public void cleanupAnnouncements(UUID userId, String olderThan) {
         validateAdmin(userId);
 
