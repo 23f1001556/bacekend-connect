@@ -27,6 +27,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
         @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.status = :status OR u.status IS NULL")
         List<User> findAllActive(@org.springframework.data.repository.query.Param("status") com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
+        @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.status = :status OR u.status IS NULL")
+        org.springframework.data.domain.Page<User> findAllActivePaginated(
+            @org.springframework.data.repository.query.Param("status") com.connect.myapp.domain.Users.entity.enums.UserStatus status, 
+            org.springframework.data.domain.Pageable pageable);
+
         List<User> findByStatusAndFirstNameContainingIgnoreCaseOrStatusAndLastNameContainingIgnoreCaseOrStatusAndUsernameContainingIgnoreCase(
                         com.connect.myapp.domain.Users.entity.enums.UserStatus status1, String firstName, 
                         com.connect.myapp.domain.Users.entity.enums.UserStatus status2, String lastName, 

@@ -218,7 +218,16 @@ public class UserController {
     }
 
     /**
-     * Get all users for the community directory.
+     * Get paginated users for the community directory.
+     */
+    @GetMapping("/directory")
+    public ResponseEntity<org.springframework.data.domain.Page<UserPortfolioDTO>> getPaginatedDirectory(
+            @org.springframework.data.web.PageableDefault(size = 20) org.springframework.data.domain.Pageable pageable) {
+        return ResponseEntity.ok(userService.getPaginatedDirectoryUsers(pageable));
+    }
+
+    /**
+     * Legacy endpoint for compatibility (if needed)
      */
     @GetMapping("/directory/all")
     public ResponseEntity<List<UserPortfolioDTO>> getAllDirectoryUsers() {

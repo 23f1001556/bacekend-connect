@@ -408,9 +408,17 @@ public class UserService {
         return userMapper.toPortfolioDTO(saved);
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "user_directory")
+    @org.springframework.cache.annotation.Cacheable(value = "user_directory", key = "'page_' + #pageable.pageNumber")
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<UserPortfolioDTO> getPaginatedDirectoryUsers(org.springframework.data.domain.Pageable pageable) {
+        return userRepository.findAllActivePaginated(UserStatus.ACTIVE, pageable)
+                .map(userMapper::toBasicDTO);
+    }
+
+    @org.springframework.cache.annotation.Cacheable(value = "user_directory", key = "'all'")
     @Transactional(readOnly = true)
     public List<UserPortfolioDTO> getAllDirectoryUsers() {
+        System.out.println(">>> [CACHE MISS] Fetching Student Directory from DATABASE...");
         return userRepository.findAllActive(UserStatus.ACTIVE).stream()
                 .map(userMapper::toBasicDTO)
                 .collect(Collectors.toList());
