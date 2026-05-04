@@ -13,6 +13,8 @@ import com.connect.myapp.domain.Announcements.repository.AnnouncementRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 import java.util.List;
 import java.util.Map;
@@ -54,6 +56,8 @@ public class AdminService {
      * View all users in the system.
      * Restricted to Admin.
      */
+    @Cacheable(value = "admin_users", key = "'all_users'")
+    @Transactional(readOnly = true)
     public List<UserAdminDTO> getAllUsers(UUID adminId) {
         validateAdmin(adminId);
         return userRepository.findAll().stream()
@@ -66,6 +70,7 @@ public class AdminService {
      * Admin: Can set any role.
      * Moderator: Can only set MODERATOR role and cannot touch ADMINs.
      */
+    @CacheEvict(value = "admin_users", allEntries = true)
     public UserAdminDTO updateUserRole(UUID actorId, UUID targetUserId, UserRole newRole) {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new RuntimeException("Actor not found"));
@@ -95,6 +100,7 @@ public class AdminService {
      * Update a user's status (e.g., BAN, ACTIVE).
      * Restricted to Admin or Moderator.
      */
+    @CacheEvict(value = "admin_users", allEntries = true)
     public UserAdminDTO updateUserStatus(UUID actorId, UUID targetUserId, UserStatus newStatus) {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new RuntimeException("Actor not found"));
@@ -116,6 +122,7 @@ public class AdminService {
     /**
      * Soft delete a user profile (Sets status to DELETED).
      */
+    @CacheEvict(value = "admin_users", allEntries = true)
     public void softDeleteUser(UUID adminId, UUID targetUserId) {
         validateAdmin(adminId);
         User target = userRepository.findById(targetUserId)
@@ -312,6 +319,15 @@ public class AdminService {
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .lastActive(user.getLastActive())
+                .academicLevel(user.getAcademicLevel() != null ? user.getAcademicLevel().name() : null)
+                .city(user.getCity())
+                .state(user.getState())
+                .isProfessional(user.isProfessional())
+                .profilePicUrl(user.getProfilePicUrl())
+                .skills(user.getSkills() != null ? user.getSkills().stream()
+                        .filter(s -> s != null && s.getSkill() != null)
+                        .map(s -> s.getSkill().getName())
+                        .collect(Collectors.toList()) : java.util.Collections.emptyList())
                 .build();
     }
 }

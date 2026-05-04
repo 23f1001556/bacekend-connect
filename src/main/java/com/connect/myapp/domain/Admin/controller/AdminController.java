@@ -44,15 +44,12 @@ public class AdminController {
      * Restricted to Admin.
      */
     @GetMapping("/users")
-    public ResponseEntity<List<UserPortfolioDTO>> getAllUsers(@AuthenticationPrincipal OAuth2User principal) {
+    public ResponseEntity<List<UserAdminDTO>> getAllUsers(@AuthenticationPrincipal OAuth2User principal) {
         UUID adminId = getAdminId(principal);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-
-        List<UserPortfolioDTO> portfolios = adminService.getAllUsers(adminId).stream()
-                .map(adminDto -> userMapper.toPortfolioDTO(adminService.getUserById(adminDto.getId())))
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(portfolios);
+        
+        return ResponseEntity.ok(adminService.getAllUsers(adminId));
     }
 
     /**

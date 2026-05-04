@@ -5,6 +5,7 @@ import com.connect.myapp.domain.Users.entity.enums.UserStatus;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -23,6 +24,12 @@ public class UserAdminDTO {
     private UserStatus status;
     private String authProvider;
     private String providerId;
+    private String academicLevel;
+    private String city;
+    private String state;
+    private boolean isProfessional;
+    private String profilePicUrl;
+    private List<String> skills;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime lastActive;
