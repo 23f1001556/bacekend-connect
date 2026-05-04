@@ -34,7 +34,7 @@ public class AnnouncementService {
         this.commentRepository = commentRepository;
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "announcement_feed_v2", key = "#search + '_' + #type + '_' + #pageable.pageNumber")
+    @org.springframework.cache.annotation.Cacheable(value = "announcement_feed_v2", key = "(#userId ?: 'anon') + '_' + #search + '_' + #type + '_' + #pageable.pageNumber")
     public com.connect.myapp.domain.Users.dto.PaginatedResponse<AnnouncementDTO> getPaginatedAnnouncements(
             UUID userId, 
             String search, 
@@ -188,6 +188,7 @@ public class AnnouncementService {
         announcementRepository.deleteByCreatedAtBefore(cutoffDate);
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "announcement_feed_v2", allEntries = true)
     public void toggleLike(UUID userId, UUID announcementId) {
         User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
@@ -201,6 +202,7 @@ public class AnnouncementService {
                         .build()));
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "announcement_feed_v2", allEntries = true)
     public com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO addComment(UUID userId,
             UUID announcementId, String content) {
         User user = validateUserExists(userId);
@@ -234,6 +236,7 @@ public class AnnouncementService {
                 .build();
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "announcement_feed_v2", allEntries = true)
     public void deleteComment(UUID userId, UUID commentId) {
         com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = commentRepository
                 .findById(commentId)
@@ -279,7 +282,7 @@ public class AnnouncementService {
         if (announcement.getLikes() != null) {
             likesCount = announcement.getLikes().size();
             if (userId != null) {
-                hasLiked = announcement.getLikes().stream().anyMatch(l -> l.getUser().getId().equals(userId));
+                hasLiked = likeRepository.existsByAnnouncementIdAndUserId(announcement.getId(), userId);
             }
         }
 

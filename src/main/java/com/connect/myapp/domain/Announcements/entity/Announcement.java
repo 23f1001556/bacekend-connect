@@ -69,10 +69,12 @@ public class Announcement {
         }
     }
 
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "announcement", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.List<AnnouncementLike> likes = new java.util.ArrayList<>();
 
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "announcement", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.List<AnnouncementComment> comments = new java.util.ArrayList<>();

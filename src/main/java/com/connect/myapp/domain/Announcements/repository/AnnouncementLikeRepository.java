@@ -14,4 +14,5 @@ import java.util.List;
 public interface AnnouncementLikeRepository extends JpaRepository<AnnouncementLike, UUID> {
     Optional<AnnouncementLike> findByAnnouncementAndUser(Announcement announcement, User user);
     long countByAnnouncement(Announcement announcement);
+    boolean existsByAnnouncementIdAndUserId(UUID announcementId, UUID userId);
 }
