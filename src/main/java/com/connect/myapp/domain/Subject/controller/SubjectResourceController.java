@@ -108,5 +108,23 @@ public class SubjectResourceController {
         resourceService.togglePin(userId, resourceId);
         return ResponseEntity.ok().build();
     }
+
+    /** Restore a soft-deleted resource (Admin only). */
+    @PostMapping("/{resourceId}/restore")
+    public ResponseEntity<Void> restoreResource(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable Long resourceId) {
+        resourceService.restoreResource(userId, resourceId);
+        return ResponseEntity.ok().build();
+    }
+
+    /** Permanently delete a resource (Admin only). */
+    @DeleteMapping("/{resourceId}/confirm")
+    public ResponseEntity<Void> confirmDelete(
+            @RequestHeader("X-User-Id") UUID userId,
+            @PathVariable Long resourceId) {
+        resourceService.acceptDelete(userId, resourceId);
+        return ResponseEntity.noContent().build();
+    }
 }
 

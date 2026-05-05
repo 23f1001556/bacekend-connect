@@ -2,6 +2,7 @@ package com.connect.myapp.domain.Subject.entity.Resource;
 
 import com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject;
 import com.connect.myapp.domain.Users.entity.User;
+import com.connect.myapp.domain.Subject.entity.enums.ResourceStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
@@ -34,6 +35,11 @@ public class SubjectResource {
 
     @Column(nullable = false, length = 1024)
     private String url;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(255) default 'ACTIVE'")
+    @Builder.Default
+    private ResourceStatus status = ResourceStatus.ACTIVE;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "subject_id", nullable = false)

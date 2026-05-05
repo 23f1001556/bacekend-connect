@@ -152,11 +152,11 @@ public class AdminService {
     }
 
     /**
-     * Delete a master subject and all its related data (Admin/Moderator).
+     * Delete a master subject and all its related data (Admin only).
      */
     @CacheEvict(value = {"admin_stats", "all_subjects"}, allEntries = true)
     public void deleteMasterSubject(UUID actorId, Long subjectId) {
-        validateAdminOrModerator(actorId);
+        validateAdmin(actorId);
         com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = subjectRepository.findById(subjectId)
                 .orElse(null);
         
@@ -168,18 +168,19 @@ public class AdminService {
     }
 
     /**
-     * Delete any social link (Admin/Moderator).
+     * Delete any social link (Admin only).
      */
     public void deleteAnySocialLink(UUID actorId, Long linkId) {
-        validateAdminOrModerator(actorId);
+        validateAdmin(actorId);
         socialLinkRepository.deleteById(linkId);
     }
 
     /**
-     * Delete any subject resource/link (Admin/Moderator).
+     * Delete any subject resource/link (Admin only).
+     * This is a hard delete. For soft-delete workflow, use SubjectResourceService.
      */
     public void deleteAnySubjectResource(UUID actorId, Long resourceId) {
-        validateAdminOrModerator(actorId);
+        validateAdmin(actorId);
         subjectResourceRepository.deleteById(resourceId);
     }
 

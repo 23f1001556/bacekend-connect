@@ -2,6 +2,8 @@ package com.connect.myapp.domain.Admin.controller;
 
 import com.connect.myapp.domain.Admin.dto.UserAdminDTO;
 import com.connect.myapp.domain.Admin.service.AdminService;
+import com.connect.myapp.domain.Subject.dto.SubjectResourceDTO;
+import com.connect.myapp.domain.Subject.service.SubjectResourceService;
 import com.connect.myapp.domain.Users.entity.enums.UserRole;
 import com.connect.myapp.domain.Users.entity.enums.UserStatus;
 import com.connect.myapp.domain.Users.dto.UserPortfolioDTO;
@@ -26,11 +28,13 @@ public class AdminController {
 
     private final AdminService adminService;
     private final UserMapper userMapper;
+    private final SubjectResourceService resourceService;
 
     @Autowired
-    public AdminController(AdminService adminService, UserMapper userMapper) {
+    public AdminController(AdminService adminService, UserMapper userMapper, SubjectResourceService resourceService) {
         this.adminService = adminService;
         this.userMapper = userMapper;
+        this.resourceService = resourceService;
     }
 
     private UUID getAdminId(OAuth2User principal) {
@@ -172,5 +176,17 @@ public class AdminController {
         // Log activity asynchronously or simply ignore for now to save performance
         adminService.logActivity(actorId, path, action);
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Get all resources pending moderation review.
+     */
+    @GetMapping("/moderation/pending")
+    public ResponseEntity<List<SubjectResourceDTO>> getPendingModeration(@AuthenticationPrincipal OAuth2User principal) {
+        UUID adminId = getAdminId(principal);
+        if (adminId == null)
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            
+        return ResponseEntity.ok(resourceService.getPendingResources(adminId));
     }
 }

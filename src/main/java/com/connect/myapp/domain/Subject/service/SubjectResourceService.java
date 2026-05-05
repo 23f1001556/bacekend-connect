@@ -8,6 +8,7 @@ import com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject;
 import com.connect.myapp.domain.Subject.entity.Resource.ResourceVote;
 import com.connect.myapp.domain.Subject.entity.Resource.SubjectResource;
 import com.connect.myapp.domain.Subject.entity.enums.AllSubject;
+import com.connect.myapp.domain.Subject.entity.enums.ResourceStatus;
 import com.connect.myapp.domain.Users.entity.User;
 import com.connect.myapp.domain.Users.entity.enums.UserRole;
 import com.connect.myapp.domain.Users.repository.UserRepository;
@@ -112,29 +113,70 @@ public class SubjectResourceService {
                 .orElseThrow(() -> new RuntimeException("Resource not found"));
 
         boolean isOwner = resource.getAuthor() != null && resource.getAuthor().getId().equals(requesterId);
-        boolean isPrivileged = requester.getRole() == UserRole.ADMIN || requester.getRole() == UserRole.MODERATOR;
+        
+        if (requester.getRole() == UserRole.ADMIN || isOwner) {
+            // Permanent delete for Admin or Owner
+            resourceRepository.delete(resource);
+            resourceRepository.flush();
+        } else if (requester.getRole() == UserRole.MODERATOR) {
+            // Soft delete for Moderator
+            resource.setStatus(ResourceStatus.PENDING_REMOVAL);
+            resourceRepository.save(resource);
+        } else {
+            throw new RuntimeException("Access denied: insufficient permissions");
+        }
+    }
 
-        if (!isOwner && !isPrivileged) {
-            throw new RuntimeException("Access denied: not the owner or a privileged user");
+    public void restoreResource(UUID requesterId, Long resourceId) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (requester.getRole() != UserRole.ADMIN) {
+            throw new RuntimeException("Access denied: only Admin can restore resources");
         }
 
-        // With CascadeType.ALL and orphanRemoval=true, removing the resource entity
-        // will automatically purge all associated votes and related data.
+        SubjectResource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() -> new RuntimeException("Resource not found"));
+
+        resource.setStatus(ResourceStatus.ACTIVE);
+        resourceRepository.save(resource);
+    }
+
+    public void acceptDelete(UUID requesterId, Long resourceId) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (requester.getRole() != UserRole.ADMIN) {
+            throw new RuntimeException("Access denied: only Admin can permanently delete resources");
+        }
+
+        SubjectResource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() -> new RuntimeException("Resource not found"));
+
         resourceRepository.delete(resource);
         resourceRepository.flush();
     }
 
+    @Transactional(readOnly = true)
+    public List<SubjectResourceDTO> getPendingResources(UUID requesterId) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (requester.getRole() != UserRole.ADMIN && requester.getRole() != UserRole.MODERATOR) {
+            throw new RuntimeException("Access denied: insufficient permissions");
+        }
+
+        return resourceRepository.findByStatus(ResourceStatus.PENDING_REMOVAL).stream()
+                .map(r -> mapToDTO(r, requesterId))
+                .collect(Collectors.toList());
+    }
+
     public List<SubjectResourceDTO> getResourcesBySubject(String subjectName) {
         String trimmedName = subjectName.trim();
-        Subject subject = subjectRepository.findByName(trimmedName)
-                .or(() -> {
-                    return subjectRepository.findAll().stream()
-                            .filter(s -> s.getName().equalsIgnoreCase(trimmedName))
-                            .findFirst();
-                })
+        Subject subject = subjectRepository.findByNameIgnoreCase(trimmedName)
                 .orElseThrow(() -> new RuntimeException("Subject not found: " + trimmedName));
 
-        return resourceRepository.findBySubject(subject).stream()
+        return resourceRepository.findBySubjectAndStatus(subject, ResourceStatus.ACTIVE).stream()
                 .map(r -> mapToDTO(r, null))
                 .collect(Collectors.toList());
 
@@ -144,22 +186,27 @@ public class SubjectResourceService {
         Subject subject = subjectRepository.findByShareToken(shareToken)
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
 
-        return resourceRepository.findBySubject(subject).stream()
+        return resourceRepository.findBySubjectAndStatus(subject, ResourceStatus.ACTIVE).stream()
                 .map(r -> mapToDTO(r, null))
                 .collect(Collectors.toList());
     }
 
     public List<SubjectResourceDTO> getResourcesBySubjectWithUser(String subjectName, UUID userId) {
         String trimmedName = subjectName.trim();
-        Subject subject = subjectRepository.findByName(trimmedName)
-                .or(() -> {
-                    return subjectRepository.findAll().stream()
-                            .filter(s -> s.getName().equalsIgnoreCase(trimmedName))
-                            .findFirst();
-                })
+        Subject subject = subjectRepository.findByNameIgnoreCase(trimmedName)
                 .orElseThrow(() -> new RuntimeException("Subject not found: " + trimmedName));
 
-        return resourceRepository.findBySubject(subject).stream()
+        User user = userId != null ? userRepository.findById(userId).orElse(null) : null;
+        boolean isPrivileged = user != null && (user.getRole() == UserRole.ADMIN || user.getRole() == UserRole.MODERATOR);
+
+        List<SubjectResource> resources;
+        if (isPrivileged) {
+            resources = resourceRepository.findBySubject(subject);
+        } else {
+            resources = resourceRepository.findBySubjectAndStatus(subject, ResourceStatus.ACTIVE);
+        }
+
+        return resources.stream()
                 .map(r -> mapToDTO(r, userId))
                 .collect(Collectors.toList());
     }
@@ -258,6 +305,7 @@ public class SubjectResourceService {
                 .pinned(resource.isPinned())
                 .createdAt(resource.getCreatedAt())
                 .currentUserVote(currentUserVote)
+                .status(resource.getStatus() != null ? resource.getStatus().name() : "ACTIVE")
                 .build();
     }
 }
