@@ -10,8 +10,10 @@ import java.util.List;
 
 @Repository
 public interface SubjectResourceRepository extends JpaRepository<SubjectResource, Long> {
-    List<SubjectResource> findBySubject(Subject subject);
-    @org.springframework.data.jpa.repository.Query("SELECT r FROM SubjectResource r WHERE r.subject = :subject AND (r.status = :status OR (r.status IS NULL AND :status = com.connect.myapp.domain.Subject.entity.enums.ResourceStatus.ACTIVE))")
+    @org.springframework.data.jpa.repository.Query("SELECT r FROM SubjectResource r LEFT JOIN FETCH r.author WHERE r.subject = :subject")
+    List<SubjectResource> findBySubject(@org.springframework.data.repository.query.Param("subject") Subject subject);
+
+    @org.springframework.data.jpa.repository.Query("SELECT r FROM SubjectResource r LEFT JOIN FETCH r.author WHERE r.subject = :subject AND (r.status = :status OR (r.status IS NULL AND :status = com.connect.myapp.domain.Subject.entity.enums.ResourceStatus.ACTIVE))")
     List<SubjectResource> findBySubjectAndStatus(@org.springframework.data.repository.query.Param("subject") Subject subject, @org.springframework.data.repository.query.Param("status") ResourceStatus status);
     
     List<SubjectResource> findByStatus(ResourceStatus status);

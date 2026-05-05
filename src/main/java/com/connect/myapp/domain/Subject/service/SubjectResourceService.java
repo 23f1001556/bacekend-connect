@@ -206,8 +206,16 @@ public class SubjectResourceService {
             resources = resourceRepository.findBySubjectAndStatus(subject, ResourceStatus.ACTIVE);
         }
 
+        // Batch fetch votes for the current user for all retrieved resources
+        java.util.Map<Long, Integer> userVotes = new java.util.HashMap<>();
+        if (user != null && !resources.isEmpty()) {
+            voteRepository.findByUserAndResourceIn(user, resources).forEach(v -> {
+                userVotes.put(v.getResource().getId(), v.getVoteValue());
+            });
+        }
+
         return resources.stream()
-                .map(r -> mapToDTO(r, userId))
+                .map(r -> mapToDTOWithContext(r, user, userVotes))
                 .collect(Collectors.toList());
     }
     
@@ -277,6 +285,16 @@ public class SubjectResourceService {
     }
 
     private SubjectResourceDTO mapToDTO(SubjectResource resource, UUID userId) {
+        // Fallback for single mapping
+        java.util.Map<Long, Integer> emptyVotes = new java.util.HashMap<>();
+        User user = userId != null ? userRepository.findById(userId).orElse(null) : null;
+        if (user != null && userId != null) {
+            voteRepository.findByUserAndResource(user, resource).ifPresent(v -> emptyVotes.put(resource.getId(), v.getVoteValue()));
+        }
+        return mapToDTOWithContext(resource, user, emptyVotes);
+    }
+
+    private SubjectResourceDTO mapToDTOWithContext(SubjectResource resource, User currentUser, java.util.Map<Long, Integer> userVotes) {
         String authorName = "Community";
         UUID authorId = null;
         if (resource.getAuthor() != null) {
@@ -284,15 +302,7 @@ public class SubjectResourceService {
             authorId = resource.getAuthor().getId();
         }
 
-        Integer currentUserVote = 0;
-        if (userId != null) {
-            User user = userRepository.findById(userId).orElse(null);
-            if (user != null) {
-                currentUserVote = voteRepository.findByUserAndResource(user, resource)
-                        .map(ResourceVote::getVoteValue)
-                        .orElse(0);
-            }
-        }
+        Integer currentUserVote = userVotes.getOrDefault(resource.getId(), 0);
 
         return SubjectResourceDTO.builder()
                 .id(resource.getId())

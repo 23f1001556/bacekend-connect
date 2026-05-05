@@ -44,24 +44,37 @@ public class SubjectService {
         if (subjectNames == null || subjectNames.isEmpty())
             return;
 
-        for (String name : subjectNames) {
-            Subject subject = subjectRepository.findByName(name)
-                    .orElseGet(() -> {
-                        Subject s = Subject.builder()
-                                .name(name)
-                                .category("General")
-                                .build();
-                        return subjectRepository.save(s);
-                    });
+        // Batch fetch existing subjects
+        java.util.List<Subject> existingSubjects = subjectRepository.findByNameIn(subjectNames);
+        java.util.Map<String, Subject> subjectMap = existingSubjects.stream()
+                .collect(java.util.stream.Collectors.toMap(Subject::getName, s -> s));
 
-            if (userSubjectRepository.findByUser(user).stream()
-                    .noneMatch(us -> us.getSubject().getName().equals(name))) {
-                UserSubject userSubject = UserSubject.builder()
+        // Get currently enrolled subjects to avoid duplicates
+        java.util.Set<String> currentlyEnrolled = userSubjectRepository.findByUser(user).stream()
+                .map(us -> us.getSubject().getName())
+                .collect(java.util.stream.Collectors.toSet());
+
+        java.util.List<UserSubject> newEnrollments = new java.util.ArrayList<>();
+
+        for (String name : subjectNames) {
+            Subject subject = subjectMap.get(name);
+            if (subject == null) {
+                // If not found, create it (fallback)
+                subject = Subject.builder().name(name).category("General").build();
+                subject = subjectRepository.save(subject);
+                subjectMap.put(name, subject);
+            }
+
+            if (!currentlyEnrolled.contains(name)) {
+                newEnrollments.add(UserSubject.builder()
                         .user(user)
                         .subject(subject)
-                        .build();
-                userSubjectRepository.save(userSubject);
+                        .build());
             }
+        }
+
+        if (!newEnrollments.isEmpty()) {
+            userSubjectRepository.saveAll(newEnrollments);
         }
     }
 
@@ -70,13 +83,21 @@ public class SubjectService {
      * This will remove subjects not in the new set and add missing ones.
      */
     public void syncUserSubjects(User user, java.util.Set<String> subjectCodes) {
+        if (subjectCodes == null) subjectCodes = new java.util.HashSet<>();
+        
         // Remove subjects not in the new set
         List<UserSubject> currentUserSubjects = userSubjectRepository.findByUser(user);
+        java.util.List<UserSubject> toDelete = new java.util.ArrayList<>();
+        
         for (UserSubject us : currentUserSubjects) {
             String name = us.getSubject().getName();
-            if (subjectCodes == null || !subjectCodes.contains(name)) {
-                userSubjectRepository.delete(us);
+            if (!subjectCodes.contains(name)) {
+                toDelete.add(us);
             }
+        }
+        
+        if (!toDelete.isEmpty()) {
+            userSubjectRepository.deleteAll(toDelete);
         }
 
         // Add subjects in the new set that aren't already present

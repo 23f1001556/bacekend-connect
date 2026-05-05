@@ -15,4 +15,10 @@ public interface AnnouncementLikeRepository extends JpaRepository<AnnouncementLi
     Optional<AnnouncementLike> findByAnnouncementAndUser(Announcement announcement, User user);
     long countByAnnouncement(Announcement announcement);
     boolean existsByAnnouncementIdAndUserId(UUID announcementId, UUID userId);
+    
+    @org.springframework.data.jpa.repository.Query("SELECT al.announcement.id FROM AnnouncementLike al " +
+            "WHERE al.announcement.id IN :announcementIds AND al.user.id = :userId")
+    List<UUID> findLikedAnnouncementIdsByUser(
+            @org.springframework.data.repository.query.Param("announcementIds") List<UUID> announcementIds,
+            @org.springframework.data.repository.query.Param("userId") UUID userId);
 }

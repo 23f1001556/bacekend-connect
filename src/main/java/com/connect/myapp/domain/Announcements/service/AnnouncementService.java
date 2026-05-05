@@ -54,8 +54,20 @@ public class AnnouncementService {
 
         long grandTotal = getCachedGrandTotal();
 
+        // Batch fetch liked status for the current user
+        java.util.Set<UUID> likedAnnouncementIds = new java.util.HashSet<>();
+        if (userId != null && !page.getContent().isEmpty()) {
+            java.util.List<UUID> announcementIds = page.getContent().stream()
+                    .map(Announcement::getId)
+                    .collect(Collectors.toList());
+            likedAnnouncementIds = new java.util.HashSet<>(
+                    likeRepository.findLikedAnnouncementIdsByUser(announcementIds, userId)
+            );
+        }
+
+        final java.util.Set<UUID> finalLikedIds = likedAnnouncementIds;
         List<AnnouncementDTO> dtos = page.getContent().stream()
-                .map(ann -> mapToDTO(ann, userId))
+                .map(ann -> mapToDTO(ann, userId, finalLikedIds.contains(ann.getId())))
                 .collect(Collectors.toList());
 
         return com.connect.myapp.domain.Users.dto.PaginatedResponse.<AnnouncementDTO>builder()
@@ -71,7 +83,7 @@ public class AnnouncementService {
 
     public List<AnnouncementDTO> getAllActiveAnnouncements(UUID userId) {
         return announcementRepository.findAllByStatusOrderByCreatedAtDesc(AnnouncementStatus.ACTIVE, org.springframework.data.domain.PageRequest.of(0, 100)).getContent().stream()
-                .map(ann -> mapToDTO(ann, userId))
+                .map(ann -> mapToDTO(ann, userId, null))
                 .collect(Collectors.toList());
     }
 
@@ -106,7 +118,7 @@ public class AnnouncementService {
                 .build();
 
         Announcement saved = announcementRepository.save(announcement);
-        return mapToDTO(saved, authorId);
+        return mapToDTO(saved, authorId, false);
     }
 
     public void reclaimOrphanedPosts(User user) {
@@ -140,8 +152,13 @@ public class AnnouncementService {
         announcement.setType(dto.getType());
         if (dto.getStatus() != null)
             announcement.setStatus(dto.getStatus());
+        
+        boolean hasLiked = false;
+        if (userId != null) {
+            hasLiked = likeRepository.existsByAnnouncementIdAndUserId(announcementId, userId);
+        }
 
-        return mapToDTO(announcementRepository.save(announcement), userId);
+        return mapToDTO(announcementRepository.save(announcement), userId, hasLiked);
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
@@ -274,14 +291,14 @@ public class AnnouncementService {
         throw new RuntimeException("Only Moderators or Admins can perform this action");
     }
 
-    private AnnouncementDTO mapToDTO(Announcement announcement, UUID userId) {
-        boolean hasLiked = false;
+    private AnnouncementDTO mapToDTO(Announcement announcement, UUID userId, Boolean preCalculatedHasLiked) {
+        boolean hasLiked = preCalculatedHasLiked != null ? preCalculatedHasLiked : false;
         long likesCount = 0;
         List<com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO> commentDTOs = new java.util.ArrayList<>();
 
         if (announcement.getLikes() != null) {
             likesCount = announcement.getLikes().size();
-            if (userId != null) {
+            if (userId != null && preCalculatedHasLiked == null) {
                 hasLiked = likeRepository.existsByAnnouncementIdAndUserId(announcement.getId(), userId);
             }
         }

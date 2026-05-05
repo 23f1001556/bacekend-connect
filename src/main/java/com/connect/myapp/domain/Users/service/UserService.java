@@ -408,22 +408,31 @@ public class UserService {
         // Update Skills
         if (updateDTO.getSkills() != null) {
             user.getSkills().clear();
-            List<com.connect.myapp.domain.Users.entity.UserSkill> newSkills = updateDTO.getSkills().stream()
+            
+            java.util.List<String> skillNames = updateDTO.getSkills().stream()
+                    .map(com.connect.myapp.domain.Skills.dto.UserSkillDTO::getSkillName)
+                    .collect(java.util.stream.Collectors.toList());
+            
+            // Batch fetch existing skills
+            java.util.Map<String, com.connect.myapp.domain.Skills.entity.Skill> skillMap = skillRepository.findByNameIn(skillNames).stream()
+                    .collect(java.util.stream.Collectors.toMap(com.connect.myapp.domain.Skills.entity.Skill::getName, s -> s));
+
+            java.util.List<com.connect.myapp.domain.Users.entity.UserSkill> newSkills = updateDTO.getSkills().stream()
                     .map(dto -> {
-                        com.connect.myapp.domain.Skills.entity.Skill skill = skillRepository
-                                .findByName(dto.getSkillName())
-                                .map(s -> {
-                                    if (s.getIcon() == null || "fa-bolt".equals(s.getIcon())) {
-                                        s.setIcon(determineIcon(dto.getSkillName()));
-                                    }
-                                    return s;
-                                })
-                                .orElseGet(() -> {
-                                    com.connect.myapp.domain.Skills.entity.Skill s = new com.connect.myapp.domain.Skills.entity.Skill();
-                                    s.setName(dto.getSkillName());
-                                    s.setIcon(determineIcon(dto.getSkillName()));
-                                    return skillRepository.save(s);
-                                });
+                        com.connect.myapp.domain.Skills.entity.Skill skill = skillMap.get(dto.getSkillName());
+                        if (skill == null) {
+                            skill = new com.connect.myapp.domain.Skills.entity.Skill();
+                            skill.setName(dto.getSkillName());
+                            skill.setIcon(determineIcon(dto.getSkillName()));
+                            skill = skillRepository.save(skill);
+                            skillMap.put(dto.getSkillName(), skill);
+                        } else {
+                            if (skill.getIcon() == null || "fa-bolt".equals(skill.getIcon())) {
+                                skill.setIcon(determineIcon(dto.getSkillName()));
+                                skill = skillRepository.save(skill);
+                            }
+                        }
+                        
                         com.connect.myapp.domain.Users.entity.UserSkill us = new com.connect.myapp.domain.Users.entity.UserSkill();
                         us.setUser(user);
                         us.setSkill(skill);

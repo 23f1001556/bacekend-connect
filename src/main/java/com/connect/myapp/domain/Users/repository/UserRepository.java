@@ -11,10 +11,24 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
 
-        Optional<User> findByEmail(String email);
+        @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u FROM User u " +
+            "LEFT JOIN FETCH u.socialLinks " +
+            "LEFT JOIN FETCH u.skills s " +
+            "LEFT JOIN FETCH s.skill " +
+            "LEFT JOIN FETCH u.subjects " +
+            "WHERE u.email = :email")
+        Optional<User> findByEmail(@org.springframework.data.repository.query.Param("email") String email);
+
         Optional<User> findByEmailAndStatus(String email, com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
-        Optional<User> findByUsername(String username);
+        @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u FROM User u " +
+            "LEFT JOIN FETCH u.socialLinks " +
+            "LEFT JOIN FETCH u.skills s " +
+            "LEFT JOIN FETCH s.skill " +
+            "LEFT JOIN FETCH u.subjects " +
+            "WHERE u.username = :username")
+        Optional<User> findByUsername(@org.springframework.data.repository.query.Param("username") String username);
+
         Optional<User> findByUsernameAndStatus(String username, com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
         List<User> findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(

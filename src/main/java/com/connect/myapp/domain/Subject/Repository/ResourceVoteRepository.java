@@ -11,6 +11,8 @@ import java.util.Optional;
 @Repository
 public interface ResourceVoteRepository extends JpaRepository<ResourceVote, Long> {
     Optional<ResourceVote> findByUserAndResource(User user, SubjectResource resource);
+    
+    java.util.List<ResourceVote> findByUserAndResourceIn(User user, java.util.Collection<SubjectResource> resources);
 
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.transaction.annotation.Transactional

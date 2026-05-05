@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface SkillRepository extends JpaRepository<Skill, Long> {
     Optional<Skill> findByName(String name);
+    
+    java.util.List<Skill> findByNameIn(java.util.Collection<String> names);
 }

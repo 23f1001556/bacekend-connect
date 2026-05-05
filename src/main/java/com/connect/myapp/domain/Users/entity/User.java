@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@org.hibernate.annotations.BatchSize(size = 50)
 @Entity
 @Table(name = "users", indexes = {
     @Index(name = "idx_user_email", columnList = "email"),
@@ -117,19 +118,19 @@ public class User {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<SocialLink> socialLinks = new ArrayList<>();
+    private java.util.Set<SocialLink> socialLinks = new java.util.HashSet<>();
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<Project> projects = new ArrayList<>();
+    private java.util.Set<Project> projects = new java.util.HashSet<>();
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<UserSkill> skills = new ArrayList<>();
+    private java.util.Set<UserSkill> skills = new java.util.HashSet<>();
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<UserSubject> subjects = new ArrayList<>();
+    private java.util.Set<UserSubject> subjects = new java.util.HashSet<>();
 
     @Override
     public boolean equals(Object o) {
