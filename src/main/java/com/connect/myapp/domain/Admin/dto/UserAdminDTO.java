@@ -4,7 +4,7 @@ import com.connect.myapp.domain.Users.entity.enums.UserRole;
 import com.connect.myapp.domain.Users.entity.enums.UserStatus;
 import lombok.*;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,7 +30,7 @@ public class UserAdminDTO {
     private boolean isProfessional;
     private String profilePicUrl;
     private List<String> skills;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-    private LocalDateTime lastActive;
+    private Instant createdAt;
+    private Instant updatedAt;
+    private Instant lastActive;
 }

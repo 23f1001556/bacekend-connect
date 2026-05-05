@@ -89,16 +89,14 @@ public class User {
 
     @PrePersist
     protected void onCreate() {
-        if (createdAt == null) createdAt = LocalDateTime.now();
-        if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (lastActive == null) lastActive = LocalDateTime.now();
-        if (academicLevel == null) academicLevel = AcademicLevel.FOUNDATION; // Default for auto-registration
+        if (academicLevel == null) academicLevel = AcademicLevel.FOUNDATION;
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-        lastActive = LocalDateTime.now();
+        // lastActive is intentionally NOT updated here. 
+        // It should only be updated via explicit tracking in AdminService.logActivity
     }
 
     // enums connected
