@@ -50,8 +50,24 @@ public class AdminService {
 
 
     /**
-     * View all users in the system.
+     * View users in the system with pagination.
      * Restricted to Admin.
+     */
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<UserAdminDTO> getPaginatedUsers(
+            UUID adminId, 
+            String search,
+            UserRole role,
+            UserStatus status,
+            String state,
+            org.springframework.data.domain.Pageable pageable) {
+        validateAdmin(adminId);
+        return userRepository.adminSearch(search, role, status, state, pageable)
+                .map(this::mapToAdminDTO);
+    }
+
+    /**
+     * Legacy method for compatibility (should be phased out for large datasets)
      */
     @Transactional(readOnly = true)
     public List<UserAdminDTO> getAllUsers(UUID adminId) {
@@ -206,36 +222,41 @@ public class AdminService {
         return userRepository.findById(id).orElse(null);
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "admin_stats", key = "'system_stats'")
+    @org.springframework.cache.annotation.Cacheable(value = "admin_stats_v2", key = "'system_stats'")
     public Map<String, Object> getSystemStats(UUID adminId) {
         validateAdmin(adminId);
 
-        List<User> allUsers = userRepository.findAll();
         Map<String, Object> stats = new HashMap<>();
+        List<User> allUsers = userRepository.findAll(); // We'll use a lean list for now to restore chart data
 
-        stats.put("totalUsers", allUsers.size());
+        // Fast counts
+        long totalUsers = allUsers.size();
+        stats.put("totalUsers", totalUsers);
         
         // Count Online Users (last 5 minutes)
         java.time.LocalDateTime fiveMinutesAgo = java.time.LocalDateTime.now().minusMinutes(5);
-        long onlineUsers = userRepository.countByLastActiveAfter(fiveMinutesAgo);
+        long onlineUsers = allUsers.stream()
+                .filter(u -> u.getLastActive() != null && u.getLastActive().isAfter(fiveMinutesAgo))
+                .count();
         stats.put("onlineUsers", onlineUsers);
-
-        // Count by Academic Level
-        Map<String, Long> levelStats = allUsers.stream()
-                .filter(u -> u.getAcademicLevel() != null)
-                .collect(Collectors.groupingBy(u -> u.getAcademicLevel().name(), Collectors.counting()));
-        stats.put("levelBreakdown", levelStats);
-
-        // Count by State
-        Map<String, Long> stateStats = allUsers.stream()
-                .filter(u -> u.getState() != null)
-                .collect(Collectors.groupingBy(User::getState, Collectors.counting()));
-        stats.put("stateBreakdown", stateStats);
 
         // Professional vs Normal
         long professionalCount = allUsers.stream().filter(User::isProfessional).count();
         stats.put("professionalCount", professionalCount);
-        stats.put("normalCount", allUsers.size() - professionalCount);
+        stats.put("normalCount", totalUsers - professionalCount);
+
+        // RESTORED BREAKDOWNS FOR CHARTS
+        // Count by Academic Level
+        Map<String, Long> levelStats = allUsers.stream()
+                .filter(u -> u.getAcademicLevel() != null)
+                .collect(Collectors.groupingBy(u -> u.getAcademicLevel().name(), Collectors.counting()));
+        stats.put("levelBreakdown", levelStats != null ? levelStats : new HashMap<>());
+
+        // Count by State
+        Map<String, Long> stateStats = allUsers.stream()
+                .filter(u -> u.getState() != null && !u.getState().isEmpty())
+                .collect(Collectors.groupingBy(User::getState, Collectors.counting()));
+        stats.put("stateBreakdown", stateStats != null ? stateStats : new HashMap<>());
 
         // Registration Growth (Monthly)
         Map<String, Long> monthlyGrowth = allUsers.stream()
@@ -243,16 +264,7 @@ public class AdminService {
                 .collect(Collectors.groupingBy(u -> 
                     u.getCreatedAt().getMonth().name().substring(0, 3) + " " + u.getCreatedAt().getYear(), 
                     Collectors.counting()));
-        stats.put("monthlyGrowth", monthlyGrowth);
-
-        // Registration Growth (Daily - last 14 days for cleaner chart)
-        java.time.LocalDateTime twoWeeksAgo = java.time.LocalDateTime.now().minusDays(14);
-        Map<String, Long> dailyGrowth = allUsers.stream()
-                .filter(u -> u.getCreatedAt() != null && u.getCreatedAt().isAfter(twoWeeksAgo))
-                .collect(Collectors.groupingBy(u -> 
-                    u.getCreatedAt().toLocalDate().toString(), 
-                    Collectors.counting()));
-        stats.put("dailyGrowth", dailyGrowth);
+        stats.put("monthlyGrowth", monthlyGrowth != null ? monthlyGrowth : new HashMap<>());
 
         return stats;
     }

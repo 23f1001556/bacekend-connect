@@ -48,12 +48,18 @@ public class AdminController {
      * Restricted to Admin.
      */
     @GetMapping("/users")
-    public ResponseEntity<List<UserAdminDTO>> getAllUsers(@AuthenticationPrincipal OAuth2User principal) {
+    public ResponseEntity<org.springframework.data.domain.Page<UserAdminDTO>> getPaginatedUsers(
+            @AuthenticationPrincipal OAuth2User principal,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) UserRole role,
+            @RequestParam(required = false) UserStatus status,
+            @RequestParam(required = false) String state,
+            @org.springframework.data.web.PageableDefault(size = 50, sort = "createdAt", direction = org.springframework.data.domain.Sort.Direction.DESC) org.springframework.data.domain.Pageable pageable) {
         UUID adminId = getAdminId(principal);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         
-        return ResponseEntity.ok(adminService.getAllUsers(adminId));
+        return ResponseEntity.ok(adminService.getPaginatedUsers(adminId, search, role, status, state, pageable));
     }
 
     /**

@@ -11,23 +11,11 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
 
-        @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u FROM User u " +
-            "LEFT JOIN FETCH u.socialLinks " +
-            "LEFT JOIN FETCH u.skills s " +
-            "LEFT JOIN FETCH s.skill " +
-            "LEFT JOIN FETCH u.subjects " +
-            "WHERE u.email = :email")
-        Optional<User> findByEmail(@org.springframework.data.repository.query.Param("email") String email);
+        Optional<User> findByEmail(String email);
 
         Optional<User> findByEmailAndStatus(String email, com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
-        @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u FROM User u " +
-            "LEFT JOIN FETCH u.socialLinks " +
-            "LEFT JOIN FETCH u.skills s " +
-            "LEFT JOIN FETCH s.skill " +
-            "LEFT JOIN FETCH u.subjects " +
-            "WHERE u.username = :username")
-        Optional<User> findByUsername(@org.springframework.data.repository.query.Param("username") String username);
+        Optional<User> findByUsername(String username);
 
         Optional<User> findByUsernameAndStatus(String username, com.connect.myapp.domain.Users.entity.enums.UserStatus status);
 
@@ -59,4 +47,21 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             org.springframework.data.domain.Pageable pageable);
 
         long countByLastActiveAfter(java.time.LocalDateTime timestamp);
+
+        long countByIsProfessional(boolean isProfessional);
+
+        @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE " +
+            "(:search IS NULL OR :search = '' OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:role IS NULL OR u.role = :role) " +
+            "AND (:status IS NULL OR u.status = :status) " +
+            "AND (:state IS NULL OR u.state = :state)")
+        org.springframework.data.domain.Page<User> adminSearch(
+            @org.springframework.data.repository.query.Param("search") String search,
+            @org.springframework.data.repository.query.Param("role") com.connect.myapp.domain.Users.entity.enums.UserRole role,
+            @org.springframework.data.repository.query.Param("status") com.connect.myapp.domain.Users.entity.enums.UserStatus status,
+            @org.springframework.data.repository.query.Param("state") String state,
+            org.springframework.data.domain.Pageable pageable);
 }

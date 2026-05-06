@@ -116,18 +116,22 @@ public class User {
 
     // Relationships
 
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.Set<SocialLink> socialLinks = new java.util.HashSet<>();
 
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.Set<Project> projects = new java.util.HashSet<>();
 
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.Set<UserSkill> skills = new java.util.HashSet<>();
 
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.Set<UserSubject> subjects = new java.util.HashSet<>();
