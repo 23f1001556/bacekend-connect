@@ -383,7 +383,7 @@ public class UserController {
             
             userService.updateProfile(user.getEmail(), updateDTO);
         }
-        response.sendRedirect(frontendUrl + "/dashboard/users/flow");
+        response.sendRedirect(frontendUrl + "/dashboard/users/home");
     }
 
     /**

@@ -128,7 +128,7 @@ public class SecurityConfig {
                 if (user.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN) {
                     targetUrl = "/admin/dashboard";
                 } else {
-                    targetUrl = "/dashboard/users/flow";
+                    targetUrl = "/dashboard/users/home";
                 }
             }
 
