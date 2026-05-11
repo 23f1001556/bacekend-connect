@@ -39,20 +39,28 @@ public class AnnouncementService {
 
     @org.springframework.cache.annotation.Cacheable(value = "announcement_feed_v2", key = "(#userId ?: 'anon') + '_' + #search + '_' + #type + '_' + #pageable.pageNumber")
     public com.connect.myapp.domain.Users.dto.PaginatedResponse<AnnouncementDTO> getPaginatedAnnouncements(
-            UUID userId, 
-            String search, 
-            String type, 
+            UUID userId,
+            String search,
+            String type,
             org.springframework.data.domain.Pageable pageable) {
-        
+
         com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType enumType = null;
         if (type != null && !type.equals("ALL")) {
-            try { enumType = com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType.valueOf(type); } catch (Exception ignored) {}
+            try {
+                enumType = com.connect.myapp.domain.Announcements.entity.enums.AnnouncementType.valueOf(type);
+            } catch (Exception ignored) {
+            }
         }
 
+        // Optimization: Pass null if search is empty to skip LIKE queries in DB
+        // Also prepare the LIKE pattern here to avoid PostgreSQL type inference issues
+        String searchParam = (search == null || search.trim().isEmpty()) ? null
+                : "%" + search.toLowerCase().trim() + "%";
+
         org.springframework.data.domain.Page<Announcement> page = announcementRepository.findByFiltersPaginated(
-                AnnouncementStatus.ACTIVE, 
-                enumType, 
-                search, 
+                AnnouncementStatus.ACTIVE,
+                enumType,
+                searchParam,
                 pageable);
 
         long grandTotal = getCachedGrandTotal();
@@ -64,8 +72,7 @@ public class AnnouncementService {
                     .map(Announcement::getId)
                     .collect(Collectors.toList());
             likedAnnouncementIds = new java.util.HashSet<>(
-                    likeRepository.findLikedAnnouncementIdsByUser(announcementIds, userId)
-            );
+                    likeRepository.findLikedAnnouncementIdsByUser(announcementIds, userId));
         }
 
         final java.util.Set<UUID> finalLikedIds = likedAnnouncementIds;
@@ -85,20 +92,25 @@ public class AnnouncementService {
     }
 
     public List<AnnouncementDTO> getAllActiveAnnouncements(UUID userId) {
-        return announcementRepository.findAllByStatusOrderByCreatedAtDesc(AnnouncementStatus.ACTIVE, org.springframework.data.domain.PageRequest.of(0, 100)).getContent().stream()
+        return announcementRepository
+                .findAllByStatusOrderByCreatedAtDesc(AnnouncementStatus.ACTIVE,
+                        org.springframework.data.domain.PageRequest.of(0, 100))
+                .getContent().stream()
                 .map(ann -> mapToDTO(ann, userId, null))
                 .collect(Collectors.toList());
     }
 
     @org.springframework.cache.annotation.Cacheable(value = "announcement_stats", key = "'grand_total'")
     public long getCachedGrandTotal() {
-        return announcementRepository.countByStatusAndCreatedAtAfter(AnnouncementStatus.ACTIVE, java.time.LocalDateTime.now().minusYears(10));
+        return announcementRepository.countByStatusAndCreatedAtAfter(AnnouncementStatus.ACTIVE,
+                java.time.LocalDateTime.now().minusYears(10));
     }
 
     @org.springframework.cache.annotation.Cacheable(value = "unread_announcements", key = "#since")
     public long getUnreadCountSince(String since) {
         try {
-            // Handle ISO-8601 strings with 'Z' or offsets by parsing as OffsetDateTime first
+            // Handle ISO-8601 strings with 'Z' or offsets by parsing as OffsetDateTime
+            // first
             java.time.LocalDateTime cutoff = java.time.OffsetDateTime.parse(since).toLocalDateTime();
             return announcementRepository.countByStatusAndCreatedAtAfter(AnnouncementStatus.ACTIVE, cutoff);
         } catch (Exception e) {
@@ -106,7 +118,8 @@ public class AnnouncementService {
         }
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
+            "announcement_stats", "announcement_comments" }, allEntries = true)
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
         User author = validateUserExists(authorId);
 
@@ -121,6 +134,14 @@ public class AnnouncementService {
                 .build();
 
         Announcement saved = announcementRepository.save(announcement);
+
+        if (dto.isShouldNotify() && (author.getRole() == UserRole.ADMIN || author.getRole() == UserRole.MODERATOR)) {
+            notificationService.sendNotificationToAll(
+                author.getFirstName() + " shared a new " + dto.getType(),
+                dto.getTitle()
+            );
+        }
+
         return mapToDTO(saved, authorId, false);
     }
 
@@ -134,7 +155,8 @@ public class AnnouncementService {
         }
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
+            "announcement_stats" }, allEntries = true)
     public AnnouncementDTO updateAnnouncement(UUID userId, UUID announcementId, AnnouncementDTO dto) {
         User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
@@ -155,7 +177,7 @@ public class AnnouncementService {
         announcement.setType(dto.getType());
         if (dto.getStatus() != null)
             announcement.setStatus(dto.getStatus());
-        
+
         boolean hasLiked = false;
         if (userId != null) {
             hasLiked = likeRepository.existsByAnnouncementIdAndUserId(announcementId, userId);
@@ -164,7 +186,8 @@ public class AnnouncementService {
         return mapToDTO(announcementRepository.save(announcement), userId, hasLiked);
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
+            "announcement_stats", "announcement_comments" }, allEntries = true)
     public void deleteAnnouncement(UUID userId, UUID announcementId) {
         User user = validateUserExists(userId);
         Announcement ann = announcementRepository.findById(announcementId)
@@ -180,7 +203,8 @@ public class AnnouncementService {
         announcementRepository.deleteById(announcementId);
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = {"announcement_feed_v2", "announcement_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
+            "announcement_stats", "announcement_comments" }, allEntries = true)
     public void cleanupAnnouncements(UUID userId, String olderThan) {
         validateAdmin(userId);
 
@@ -208,7 +232,7 @@ public class AnnouncementService {
         announcementRepository.deleteByCreatedAtBefore(cutoffDate);
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = "announcement_feed_v2", allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2", "announcement_comments" }, allEntries = true)
     public void toggleLike(UUID userId, UUID announcementId) {
         User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
@@ -218,22 +242,41 @@ public class AnnouncementService {
                 likeRepository::delete,
                 () -> {
                     likeRepository.save(com.connect.myapp.domain.Announcements.entity.AnnouncementLike.builder()
-                        .announcement(announcement)
-                        .user(user)
-                        .build());
-                    
+                            .announcement(announcement)
+                            .user(user)
+                            .build());
+
                     // Notify author
                     if (announcement.getAuthor() != null && !announcement.getAuthor().getId().equals(userId)) {
                         notificationService.sendNotification(
-                            announcement.getAuthor().getId(),
-                            "New Like!",
-                            user.getFirstName() + " liked your post: " + announcement.getTitle()
-                        );
+                                announcement.getAuthor().getId(),
+                                "New Like!",
+                                user.getFirstName() + " liked your post: " + announcement.getTitle());
                     }
                 });
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = "announcement_feed_v2", allEntries = true)
+    @org.springframework.cache.annotation.Cacheable(value = "announcement_comments", key = "#announcementId")
+    public List<com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO> getComments(UUID announcementId) {
+        Announcement announcement = announcementRepository.findById(announcementId)
+                .orElseThrow(() -> new RuntimeException("Announcement not found"));
+        
+        return (announcement.getComments() != null ? announcement.getComments() : new java.util.ArrayList<com.connect.myapp.domain.Announcements.entity.AnnouncementComment>())
+                .stream()
+                .map(comment -> com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO.builder()
+                        .id(comment.getId())
+                        .authorId(comment.getUser() != null ? comment.getUser().getId() : null)
+                        .authorName(comment.getUser() != null ? (comment.getUser().getFirstName() + " " + comment.getUser().getLastName()) : "Unknown")
+                        .authorCollegeId(comment.getUser() != null ? comment.getUser().getCollegeId() : null)
+                        .authorImage(comment.getUser() != null ? comment.getUser().getProfilePicUrl() : null)
+                        .content(comment.getContent())
+                        .createdAt(comment.getCreatedAt())
+                        .build())
+                .sorted(java.util.Comparator.comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+    }
+
+    @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2", "announcement_comments" }, allEntries = true)
     public com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO addComment(UUID userId,
             UUID announcementId, String content) {
         User user = validateUserExists(userId);
@@ -259,10 +302,9 @@ public class AnnouncementService {
         // Notify author
         if (announcement.getAuthor() != null && !announcement.getAuthor().getId().equals(userId)) {
             notificationService.sendNotification(
-                announcement.getAuthor().getId(),
-                "New Comment",
-                user.getFirstName() + " commented on your post: " + announcement.getTitle()
-            );
+                    announcement.getAuthor().getId(),
+                    "New Comment",
+                    user.getFirstName() + " commented on your post: " + announcement.getTitle());
         }
 
         return com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO.builder()
@@ -337,8 +379,7 @@ public class AnnouncementService {
                             .content(c.getContent())
                             .createdAt(c.getCreatedAt())
                             .build())
-                    .sorted(java.util.Comparator
-                            .comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                    .sorted(java.util.Comparator.comparing(com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO::getCreatedAt))
                     .collect(Collectors.toList());
         }
 

@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 @Data
 @Builder
 public class ProfileViewDTO {
+    private java.util.UUID id;
     private String viewerId;
     private String viewerName;
     private String viewerCollegeId;

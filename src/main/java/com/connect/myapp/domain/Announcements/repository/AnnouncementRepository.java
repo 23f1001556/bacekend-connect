@@ -17,7 +17,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, UUID
            "LEFT JOIN FETCH a.author " +
            "WHERE a.status = :status " +
            "AND (:type IS NULL OR a.type = :type) " +
-           "AND (:search IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(a.content) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR LOWER(a.title) LIKE :search OR LOWER(a.content) LIKE :search) " +
            "ORDER BY a.createdAt DESC")
     org.springframework.data.domain.Page<Announcement> findByFiltersPaginated(
             @org.springframework.data.repository.query.Param("status") AnnouncementStatus status,

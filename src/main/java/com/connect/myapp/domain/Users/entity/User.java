@@ -77,6 +77,10 @@ public class User {
     @Column(name = "current_company")
     private String currentCompany;
 
+    @Column(name = "notifications_enabled")
+    @Builder.Default
+    private Boolean notificationsEnabled = true;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

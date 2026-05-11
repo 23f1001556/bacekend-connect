@@ -25,6 +25,7 @@ public class AnnouncementDTO {
     private AnnouncementType type;
     private AnnouncementStatus status;
     private LocalDateTime createdAt;
+    private boolean shouldNotify;
     
     private long likesCount;
     private boolean hasLiked;

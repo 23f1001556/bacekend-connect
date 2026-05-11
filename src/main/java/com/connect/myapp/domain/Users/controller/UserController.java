@@ -415,4 +415,13 @@ public class UserController {
         profileViewService.markAllAsSeen(userId);
         return ResponseEntity.ok().build();
     }
+    /**
+     * Mark a single profile view as seen.
+     */
+    @PostMapping("/notifications/profile-views/{viewId}/mark-seen")
+    public ResponseEntity<Void> markSingleProfileViewAsSeen(
+            @PathVariable UUID viewId) {
+        profileViewService.markAsSeen(viewId);
+        return ResponseEntity.ok().build();
+    }
 }

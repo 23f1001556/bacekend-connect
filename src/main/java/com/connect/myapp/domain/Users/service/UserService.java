@@ -389,6 +389,9 @@ public class UserService {
         if (updateDTO.getCurrentCompany() != null)
             user.setCurrentCompany(updateDTO.getCurrentCompany());
         user.setProfessional(updateDTO.isProfessional());
+        if (updateDTO.getNotificationsEnabled() != null) {
+            user.setNotificationsEnabled(updateDTO.getNotificationsEnabled());
+        }
 
         // Update Social Links
         if (updateDTO.getSocialLinks() != null) {

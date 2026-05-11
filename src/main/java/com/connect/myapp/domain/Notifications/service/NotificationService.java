@@ -17,6 +17,7 @@ import java.util.Optional;
 public class NotificationService {
 
     private final NotificationTokenRepository tokenRepository;
+    private final com.connect.myapp.domain.Users.repository.UserRepository userRepository;
 
     public void saveToken(java.util.UUID userId, String token) {
         Optional<NotificationToken> existingToken = tokenRepository.findByUserId(userId);
@@ -36,9 +37,54 @@ public class NotificationService {
         log.info("Saved FCM token for user: {}", userId);
     }
 
+    @org.springframework.scheduling.annotation.Async
     public void sendNotification(java.util.UUID userId, String title, String body) {
-        tokenRepository.findByUserId(userId).ifPresentOrElse(
-            tokenEntity -> {
+        userRepository.findById(userId).ifPresent(user -> {
+            if (Boolean.FALSE.equals(user.getNotificationsEnabled())) {
+                log.info("Notifications are disabled by user settings for: {}", userId);
+                return;
+            }
+
+            tokenRepository.findByUserId(userId).ifPresentOrElse(
+                tokenEntity -> {
+                    try {
+                        Message message = Message.builder()
+                                .setToken(tokenEntity.getToken())
+                                .setNotification(
+                                    Notification.builder()
+                                        .setTitle(title)
+                                        .setBody(body)
+                                        .build()
+                                )
+                                .build();
+
+                        String response = FirebaseMessaging.getInstance().send(message);
+                        log.info("Successfully sent message: {}", response);
+                    } catch (Exception e) {
+                        log.error("Error sending FCM message: {}", e.getMessage());
+                    }
+                },
+                () -> log.warn("No token found for user: {}", userId)
+            );
+        });
+    }
+
+    @org.springframework.scheduling.annotation.Async
+    public void sendNotificationToAll(String title, String body) {
+        log.info("Broadcasting notification to all users: {}", title);
+        
+        // Fetch all tokens
+        java.util.List<NotificationToken> allTokens = tokenRepository.findAll();
+        
+        for (NotificationToken tokenEntity : allTokens) {
+            java.util.UUID userId = tokenEntity.getUserId();
+            
+            // Check if user exists and has notifications enabled
+            userRepository.findById(userId).ifPresent(user -> {
+                if (Boolean.FALSE.equals(user.getNotificationsEnabled())) {
+                    return; // Skip if disabled
+                }
+
                 try {
                     Message message = Message.builder()
                             .setToken(tokenEntity.getToken())
@@ -50,13 +96,11 @@ public class NotificationService {
                             )
                             .build();
 
-                    String response = FirebaseMessaging.getInstance().send(message);
-                    log.info("Successfully sent message: {}", response);
+                    FirebaseMessaging.getInstance().sendAsync(message);
                 } catch (Exception e) {
-                    log.error("Error sending FCM message: {}", e.getMessage());
+                    log.error("Error sending broadcast FCM message to {}: {}", userId, e.getMessage());
                 }
-            },
-            () -> log.warn("No token found for user: {}", userId)
-        );
+            });
+        }
     }
 }

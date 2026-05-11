@@ -17,8 +17,8 @@ public class AnnouncementController {
     private final com.connect.myapp.config.cloudinary.CloudinaryService cloudinaryService;
 
     @Autowired
-    public AnnouncementController(AnnouncementService announcementService, 
-                                 com.connect.myapp.config.cloudinary.CloudinaryService cloudinaryService) {
+    public AnnouncementController(AnnouncementService announcementService,
+            com.connect.myapp.config.cloudinary.CloudinaryService cloudinaryService) {
         this.announcementService = announcementService;
         this.cloudinaryService = cloudinaryService;
     }
@@ -47,7 +47,7 @@ public class AnnouncementController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "ALL") String type) {
-        
+
         org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page, size);
         return ResponseEntity.ok(announcementService.getPaginatedAnnouncements(userId, search, type, pageable));
     }
@@ -104,6 +104,15 @@ public class AnnouncementController {
             @PathVariable UUID id) {
         announcementService.toggleLike(userId, id);
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Get all comments for an announcement.
+     */
+    @GetMapping("/{id}/comments")
+    public ResponseEntity<List<com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO>> getComments(
+            @PathVariable UUID id) {
+        return ResponseEntity.ok(announcementService.getComments(id));
     }
 
     /**

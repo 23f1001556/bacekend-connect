@@ -42,4 +42,7 @@ public class UserPortfolioDTO {
 
     private UserRole role;
     private UserStatus status;
+
+    @JsonProperty("notificationsEnabled")
+    private Boolean notificationsEnabled;
 }

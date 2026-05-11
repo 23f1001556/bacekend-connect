@@ -54,6 +54,7 @@ public class ProfileViewService {
                 .map(user -> profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user)
                         .stream()
                         .map(v -> ProfileViewDTO.builder()
+                                .id(v.getId())
                                 .viewerId(v.getViewer().getId().toString())
                                 .viewerName(v.getViewer().getFirstName() + " " + v.getViewer().getLastName())
                                 .viewerCollegeId(v.getViewer().getCollegeId())
@@ -70,5 +71,10 @@ public class ProfileViewService {
             List<ProfileView> views = profileViewRepository.findByViewedAndSeenFalseOrderByViewTimeDesc(user);
             profileViewRepository.deleteAll(views);
         });
+    }
+
+    @Transactional
+    public void markAsSeen(UUID viewId) {
+        profileViewRepository.findById(viewId).ifPresent(profileViewRepository::delete);
     }
 }

@@ -59,6 +59,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll())
                 .oauth2Login(oauth2 -> oauth2
+                        .authorizationEndpoint(authorization -> authorization
+                                .authorizationRequestRepository(new com.connect.myapp.security.HttpCookieOAuth2AuthorizationRequestRepository()))
                         .successHandler(oauth2AuthenticationSuccessHandler(allowedOrigins)))
                 .logout(logout -> logout.logoutSuccessUrl(primaryOrigin + "/").permitAll())
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()));

@@ -58,6 +58,7 @@ public class UserMapper {
                                                 .map(sk -> new UserSkillDTO(sk.getSkill().getName(),
                                                                 sk.getSkill().getIcon()))
                                                 .collect(Collectors.toList()))
+                                .notificationsEnabled(user.getNotificationsEnabled())
                                 .build();
         }
 
@@ -82,6 +83,7 @@ public class UserMapper {
                                 .currentCompany(user.getCurrentCompany())
                                 .state(user.getState())
                                 .city(user.getCity())
+                                .notificationsEnabled(user.getNotificationsEnabled())
                                 .build();
         }
 }
