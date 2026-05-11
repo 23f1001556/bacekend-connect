@@ -1,5 +1,6 @@
 package com.connect.myapp.domain.Users.service;
 
+import com.connect.myapp.domain.Notifications.service.NotificationService;
 import com.connect.myapp.domain.Users.dto.ProfileViewDTO;
 import com.connect.myapp.domain.Users.entity.ProfileView;
 import com.connect.myapp.domain.Users.entity.User;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 public class ProfileViewService {
     private final ProfileViewRepository profileViewRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public void recordView(UUID viewerId, UUID viewedId) {
@@ -37,6 +39,13 @@ public class ProfileViewService {
         view.setViewTime(LocalDateTime.now());
         view.setSeen(false);
         profileViewRepository.save(view);
+
+        // Notify the viewed user
+        notificationService.sendNotification(
+            viewedId, 
+            "New Profile View", 
+            viewer.getFirstName() + " " + viewer.getLastName() + " just viewed your profile!"
+        );
     }
 
     @Transactional(readOnly = true)

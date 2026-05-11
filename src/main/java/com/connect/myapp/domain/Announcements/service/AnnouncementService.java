@@ -23,15 +23,18 @@ public class AnnouncementService {
     private final UserRepository userRepository;
     private final com.connect.myapp.domain.Announcements.repository.AnnouncementLikeRepository likeRepository;
     private final com.connect.myapp.domain.Announcements.repository.AnnouncementCommentRepository commentRepository;
+    private final com.connect.myapp.domain.Notifications.service.NotificationService notificationService;
 
     @Autowired
     public AnnouncementService(AnnouncementRepository announcementRepository, UserRepository userRepository,
             com.connect.myapp.domain.Announcements.repository.AnnouncementLikeRepository likeRepository,
-            com.connect.myapp.domain.Announcements.repository.AnnouncementCommentRepository commentRepository) {
+            com.connect.myapp.domain.Announcements.repository.AnnouncementCommentRepository commentRepository,
+            com.connect.myapp.domain.Notifications.service.NotificationService notificationService) {
         this.announcementRepository = announcementRepository;
         this.userRepository = userRepository;
         this.likeRepository = likeRepository;
         this.commentRepository = commentRepository;
+        this.notificationService = notificationService;
     }
 
     @org.springframework.cache.annotation.Cacheable(value = "announcement_feed_v2", key = "(#userId ?: 'anon') + '_' + #search + '_' + #type + '_' + #pageable.pageNumber")
@@ -213,10 +216,21 @@ public class AnnouncementService {
 
         likeRepository.findByAnnouncementAndUser(announcement, user).ifPresentOrElse(
                 likeRepository::delete,
-                () -> likeRepository.save(com.connect.myapp.domain.Announcements.entity.AnnouncementLike.builder()
+                () -> {
+                    likeRepository.save(com.connect.myapp.domain.Announcements.entity.AnnouncementLike.builder()
                         .announcement(announcement)
                         .user(user)
-                        .build()));
+                        .build());
+                    
+                    // Notify author
+                    if (announcement.getAuthor() != null && !announcement.getAuthor().getId().equals(userId)) {
+                        notificationService.sendNotification(
+                            announcement.getAuthor().getId(),
+                            "New Like!",
+                            user.getFirstName() + " liked your post: " + announcement.getTitle()
+                        );
+                    }
+                });
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = "announcement_feed_v2", allEntries = true)
@@ -241,6 +255,15 @@ public class AnnouncementService {
                 .build();
 
         comment = commentRepository.save(comment);
+
+        // Notify author
+        if (announcement.getAuthor() != null && !announcement.getAuthor().getId().equals(userId)) {
+            notificationService.sendNotification(
+                announcement.getAuthor().getId(),
+                "New Comment",
+                user.getFirstName() + " commented on your post: " + announcement.getTitle()
+            );
+        }
 
         return com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO.builder()
                 .id(comment.getId())
