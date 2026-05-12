@@ -275,6 +275,13 @@ public class UserService {
         return userRepository.findById(userId);
     }
 
+    public Optional<UserPortfolioDTO> getUserDtoById(UUID userId) {
+        return userRepository.findById(userId)
+                .filter(user -> user.getStatus() != UserStatus.DELETED && 
+                               user.getStatus() != UserStatus.DEACTIVATED)
+                .map(userMapper::toPortfolioDTO);
+    }
+
     public Optional<User> getUserByUsername(String username) {
         return userRepository.findByUsername(username);
     }

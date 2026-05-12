@@ -270,12 +270,34 @@ public class UserController {
      */
     @GetMapping("/me")
     public ResponseEntity<UserPortfolioDTO> getMe(
-            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal) {
-        if (principal == null) {
-            return ResponseEntity.ok().build();
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId) {
+        
+        System.out.println(">>> [UserController] /me called. Principal: " + (principal != null ? principal.getAttribute("email") : "null") + ", Header X-User-Id: " + headerUserId);
+
+        if (principal == null && headerUserId != null) {
+            // Fallback: search by ID if cookie session is missing but header is present
+            System.out.println(">>> [UserController] Using X-User-Id fallback for: " + headerUserId);
+            return userService.getUserDtoById(headerUserId)
+                    .map(dto -> {
+                        System.out.println(">>> [UserController] Found user via fallback: " + dto.getUserName());
+                        return ResponseEntity.ok(dto);
+                    })
+                    .orElseGet(() -> {
+                        System.out.println(">>> [UserController] User not found via fallback ID: " + headerUserId);
+                        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+                    });
         }
 
-        String email = principal.getAttribute("email");
+        final String email = (principal != null) ? principal.getAttribute("email") : null;
+
+        if (email == null) {
+            System.out.println(">>> [UserController] No principal and no header fallback. Returning 401.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        System.out.println(">>> [UserController] Using session principal for: " + email);
+
         return userService.getUserDtoByEmail(email)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> {

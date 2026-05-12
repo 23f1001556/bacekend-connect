@@ -38,6 +38,41 @@ public class NotificationService {
     }
 
     @org.springframework.scheduling.annotation.Async
+    public void sendNotificationWithData(java.util.UUID userId, String title, String body, java.util.Map<String, String> data) {
+        userRepository.findById(userId).ifPresent(user -> {
+            if (Boolean.FALSE.equals(user.getNotificationsEnabled())) {
+                log.info("Notifications are disabled by user settings for: {}", userId);
+                return;
+            }
+
+            tokenRepository.findByUserId(userId).ifPresentOrElse(
+                tokenEntity -> {
+                    try {
+                        Message.Builder builder = Message.builder()
+                                .setToken(tokenEntity.getToken())
+                                .setNotification(
+                                    Notification.builder()
+                                        .setTitle(title)
+                                        .setBody(body)
+                                        .build()
+                                );
+
+                        if (data != null && !data.isEmpty()) {
+                            builder.putAllData(data);
+                        }
+
+                        String response = FirebaseMessaging.getInstance().send(builder.build());
+                        log.info("Successfully sent message with data: {}", response);
+                    } catch (Exception e) {
+                        log.error("Error sending FCM message with data: {}", e.getMessage());
+                    }
+                },
+                () -> log.warn("No token found for user: {}", userId)
+            );
+        });
+    }
+
+    @org.springframework.scheduling.annotation.Async
     public void sendNotification(java.util.UUID userId, String title, String body) {
         userRepository.findById(userId).ifPresent(user -> {
             if (Boolean.FALSE.equals(user.getNotificationsEnabled())) {

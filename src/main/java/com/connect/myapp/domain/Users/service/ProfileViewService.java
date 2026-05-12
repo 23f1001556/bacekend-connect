@@ -40,11 +40,22 @@ public class ProfileViewService {
         view.setSeen(false);
         profileViewRepository.save(view);
 
-        // Notify the viewed user
-        notificationService.sendNotification(
+        // Notify the viewed user — include data payload
+        String viewerName = viewer.getFirstName() + " " + viewer.getLastName();
+        String viewerIdentifier = (viewer.getUsername() != null && !viewer.getUsername().isBlank()) 
+            ? viewer.getUsername() 
+            : viewer.getCollegeId();
+            
+        notificationService.sendNotificationWithData(
             viewedId, 
             "New Profile View", 
-            viewer.getFirstName() + " " + viewer.getLastName() + " just viewed your profile!"
+            viewerName + " just checked out your profile!",
+            java.util.Map.of(
+                "type", "PROFILE_VIEW",
+                "viewerId", viewer.getId().toString(),
+                "viewerName", viewerName,
+                "link", "/dashboard/users/profile?u=" + viewerIdentifier
+            )
         );
     }
 
@@ -57,6 +68,7 @@ public class ProfileViewService {
                                 .id(v.getId())
                                 .viewerId(v.getViewer().getId().toString())
                                 .viewerName(v.getViewer().getFirstName() + " " + v.getViewer().getLastName())
+                                .viewerUsername(v.getViewer().getUsername())
                                 .viewerCollegeId(v.getViewer().getCollegeId())
                                 .viewerImage(v.getViewer().getProfilePicUrl())
                                 .viewTime(v.getViewTime())
