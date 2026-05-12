@@ -61,10 +61,11 @@ public class NotificationService {
                             builder.putAllData(data);
                         }
 
+                        log.info("FCM: Sending notification to user {} (Token: {}...)", userId, tokenEntity.getToken().substring(0, 10));
                         String response = FirebaseMessaging.getInstance().send(builder.build());
-                        log.info("Successfully sent message with data: {}", response);
+                        log.debug("FCM: Successfully sent message. ID: {}", response);
                     } catch (Exception e) {
-                        log.error("Error sending FCM message with data: {}", e.getMessage());
+                        log.error("FCM ERROR: Failed to send message to user {}: {}", userId, e.getMessage(), e);
                     }
                 },
                 () -> log.warn("No token found for user: {}", userId)
@@ -93,10 +94,11 @@ public class NotificationService {
                                 )
                                 .build();
 
+                        log.info("FCM: Sending simple notification to user {} (Token: {}...)", userId, tokenEntity.getToken().substring(0, 10));
                         String response = FirebaseMessaging.getInstance().send(message);
-                        log.info("Successfully sent message: {}", response);
+                        log.debug("FCM: Successfully sent simple message. ID: {}", response);
                     } catch (Exception e) {
-                        log.error("Error sending FCM message: {}", e.getMessage());
+                        log.error("FCM ERROR: Failed to send simple message to user {}: {}", userId, e.getMessage(), e);
                     }
                 },
                 () -> log.warn("No token found for user: {}", userId)
