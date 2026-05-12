@@ -8,6 +8,6 @@ import java.util.Optional;
 
 @Repository
 public interface NotificationTokenRepository extends JpaRepository<NotificationToken, Long> {
-    Optional<NotificationToken> findByUserId(java.util.UUID userId);
+    java.util.List<NotificationToken> findByUserId(java.util.UUID userId);
     Optional<NotificationToken> findByToken(String token);
 }

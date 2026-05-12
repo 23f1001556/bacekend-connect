@@ -17,7 +17,7 @@ public class NotificationToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
+    @Column
     private java.util.UUID userId;
 
     @Column(length = 1000)

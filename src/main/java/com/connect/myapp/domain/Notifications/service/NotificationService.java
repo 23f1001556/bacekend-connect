@@ -20,12 +20,12 @@ public class NotificationService {
     private final com.connect.myapp.domain.Users.repository.UserRepository userRepository;
 
     public void saveToken(java.util.UUID userId, String token) {
-        Optional<NotificationToken> existingToken = tokenRepository.findByUserId(userId);
+        Optional<NotificationToken> existingToken = tokenRepository.findByToken(token);
         
         NotificationToken notificationToken;
         if (existingToken.isPresent()) {
             notificationToken = existingToken.get();
-            notificationToken.setToken(token);
+            notificationToken.setUserId(userId); // Ensure it's linked to the right user
         } else {
             notificationToken = NotificationToken.builder()
                     .userId(userId)
@@ -34,7 +34,7 @@ public class NotificationService {
         }
         
         tokenRepository.save(notificationToken);
-        log.info("Saved FCM token for user: {}", userId);
+        log.info("Saved/Updated FCM token for user: {} (Total tokens: {})", userId, tokenRepository.findByUserId(userId).size());
     }
 
     @org.springframework.scheduling.annotation.Async
@@ -45,31 +45,34 @@ public class NotificationService {
                 return;
             }
 
-            tokenRepository.findByUserId(userId).ifPresentOrElse(
-                tokenEntity -> {
-                    try {
-                        Message.Builder builder = Message.builder()
-                                .setToken(tokenEntity.getToken())
-                                .setNotification(
-                                    Notification.builder()
-                                        .setTitle(title)
-                                        .setBody(body)
-                                        .build()
-                                );
+            java.util.List<NotificationToken> tokens = tokenRepository.findByUserId(userId);
+            if (tokens.isEmpty()) {
+                log.warn("No tokens found for user: {}", userId);
+                return;
+            }
 
-                        if (data != null && !data.isEmpty()) {
-                            builder.putAllData(data);
-                        }
+            for (NotificationToken tokenEntity : tokens) {
+                try {
+                    Message.Builder builder = Message.builder()
+                            .setToken(tokenEntity.getToken())
+                            .setNotification(
+                                Notification.builder()
+                                    .setTitle(title)
+                                    .setBody(body)
+                                    .build()
+                            );
 
-                        log.info("FCM: Sending notification to user {} (Token: {}...)", userId, tokenEntity.getToken().substring(0, 10));
-                        String response = FirebaseMessaging.getInstance().send(builder.build());
-                        log.debug("FCM: Successfully sent message. ID: {}", response);
-                    } catch (Exception e) {
-                        log.error("FCM ERROR: Failed to send message to user {}: {}", userId, e.getMessage(), e);
+                    if (data != null && !data.isEmpty()) {
+                        builder.putAllData(data);
                     }
-                },
-                () -> log.warn("No token found for user: {}", userId)
-            );
+
+                    log.info("FCM: Sending notification to user {} (Token prefix: {})", userId, tokenEntity.getToken().substring(0, Math.min(tokenEntity.getToken().length(), 10)));
+                    String response = FirebaseMessaging.getInstance().send(builder.build());
+                    log.debug("FCM: Successfully sent message. ID: {}", response);
+                } catch (Exception e) {
+                    log.error("FCM ERROR: Failed to send message to user {} for token {}: {}", userId, tokenEntity.getToken().substring(0, Math.min(tokenEntity.getToken().length(), 10)), e.getMessage());
+                }
+            }
         });
     }
 
@@ -81,28 +84,31 @@ public class NotificationService {
                 return;
             }
 
-            tokenRepository.findByUserId(userId).ifPresentOrElse(
-                tokenEntity -> {
-                    try {
-                        Message message = Message.builder()
-                                .setToken(tokenEntity.getToken())
-                                .setNotification(
-                                    Notification.builder()
-                                        .setTitle(title)
-                                        .setBody(body)
-                                        .build()
-                                )
-                                .build();
+            java.util.List<NotificationToken> tokens = tokenRepository.findByUserId(userId);
+            if (tokens.isEmpty()) {
+                log.warn("No tokens found for user: {}", userId);
+                return;
+            }
 
-                        log.info("FCM: Sending simple notification to user {} (Token: {}...)", userId, tokenEntity.getToken().substring(0, 10));
-                        String response = FirebaseMessaging.getInstance().send(message);
-                        log.debug("FCM: Successfully sent simple message. ID: {}", response);
-                    } catch (Exception e) {
-                        log.error("FCM ERROR: Failed to send simple message to user {}: {}", userId, e.getMessage(), e);
-                    }
-                },
-                () -> log.warn("No token found for user: {}", userId)
-            );
+            for (NotificationToken tokenEntity : tokens) {
+                try {
+                    Message message = Message.builder()
+                            .setToken(tokenEntity.getToken())
+                            .setNotification(
+                                Notification.builder()
+                                    .setTitle(title)
+                                    .setBody(body)
+                                    .build()
+                            )
+                            .build();
+
+                    log.info("FCM: Sending simple notification to user {} (Token prefix: {})", userId, tokenEntity.getToken().substring(0, Math.min(tokenEntity.getToken().length(), 10)));
+                    String response = FirebaseMessaging.getInstance().send(message);
+                    log.debug("FCM: Successfully sent simple message. ID: {}", response);
+                } catch (Exception e) {
+                    log.error("FCM ERROR: Failed to send simple message to user {} for token {}: {}", userId, tokenEntity.getToken().substring(0, Math.min(tokenEntity.getToken().length(), 10)), e.getMessage());
+                }
+            }
         });
     }
 
