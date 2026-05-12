@@ -271,20 +271,28 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserPortfolioDTO> getMe(
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.core.user.OAuth2User principal,
-            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId) {
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr) {
         
-        System.out.println(">>> [UserController] /me called. Principal: " + (principal != null ? principal.getAttribute("email") : "null") + ", Header X-User-Id: " + headerUserId);
+        UUID headerUserId = null;
+        if (headerUserIdStr != null && !headerUserIdStr.isBlank() && !"null".equalsIgnoreCase(headerUserIdStr) && !"undefined".equalsIgnoreCase(headerUserIdStr)) {
+            try {
+                headerUserId = UUID.fromString(headerUserIdStr);
+            } catch (IllegalArgumentException e) {
+                System.err.println(">>> [UserController] Invalid UUID format in X-User-Id header: " + headerUserIdStr);
+            }
+        }
+
+        System.out.println(">>> [UserController] /me | Principal: " + (principal != null ? principal.getAttribute("email") : "null") + " | Header ID: " + headerUserId);
 
         if (principal == null && headerUserId != null) {
             // Fallback: search by ID if cookie session is missing but header is present
-            System.out.println(">>> [UserController] Using X-User-Id fallback for: " + headerUserId);
             return userService.getUserDtoById(headerUserId)
                     .map(dto -> {
-                        System.out.println(">>> [UserController] Found user via fallback: " + dto.getUserName());
+                        System.out.println(">>> [UserController] Session restored via X-User-Id fallback for: " + dto.getUserName());
                         return ResponseEntity.ok(dto);
                     })
                     .orElseGet(() -> {
-                        System.out.println(">>> [UserController] User not found via fallback ID: " + headerUserId);
+                        System.out.println(">>> [UserController] Fallback failed: User not found for ID " + headerUserIdStr);
                         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
                     });
         }

@@ -155,7 +155,7 @@ public class UserService {
         this.resourceService = resourceService;
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = "admin_users", allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = {"admin_users", "admin_stats_v2"}, allEntries = true)
     public User registerUser(UserRegistrationDTO registrationDTO) {
         String email = registrationDTO.getEmail();
 
@@ -245,7 +245,7 @@ public class UserService {
         return savedUser;
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = "admin_users", allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = {"admin_users", "admin_stats_v2"}, allEntries = true)
     public User autoRegisterAdmin(String email, String firstName, String lastName, String providerId, String picUrl) {
         String collegeId = email.split("@")[0];
         User admin = User.builder()
@@ -362,7 +362,7 @@ public class UserService {
         return "fa-bolt";
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = {"user_profiles_v2", "user_directory_v2", "admin_users"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = {"user_profiles_v2", "user_directory_v2", "admin_users", "admin_stats_v2"}, allEntries = true)
     @Transactional
     public UserPortfolioDTO updateProfile(String email, UserPortfolioDTO updateDTO) {
         User user = userRepository.findByEmail(email)
@@ -526,7 +526,7 @@ public class UserService {
         userRepository.save(user);
     }
 
-    @org.springframework.cache.annotation.CacheEvict(value = "admin_users", allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = {"admin_users", "admin_stats_v2"}, allEntries = true)
     public void adminDeleteUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));

@@ -82,7 +82,7 @@ public class AdminService {
      * Admin: Can set any role.
      * Moderator: Can only set MODERATOR role and cannot touch ADMINs.
      */
-    @CacheEvict(value = "admin_users", allEntries = true)
+    @CacheEvict(value = {"admin_stats_v2", "admin_users"}, allEntries = true)
     public UserAdminDTO updateUserRole(UUID actorId, UUID targetUserId, UserRole newRole) {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new RuntimeException("Actor not found"));
@@ -112,7 +112,7 @@ public class AdminService {
      * Update a user's status (e.g., BAN, ACTIVE).
      * Restricted to Admin or Moderator.
      */
-    @CacheEvict(value = "admin_users", allEntries = true)
+    @CacheEvict(value = {"admin_stats_v2", "admin_users"}, allEntries = true)
     public UserAdminDTO updateUserStatus(UUID actorId, UUID targetUserId, UserStatus newStatus) {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new RuntimeException("Actor not found"));
@@ -134,7 +134,7 @@ public class AdminService {
     /**
      * Soft delete a user profile (Sets status to DELETED).
      */
-    @CacheEvict(value = "admin_users", allEntries = true)
+    @CacheEvict(value = {"admin_stats_v2", "admin_users"}, allEntries = true)
     public void softDeleteUser(UUID adminId, UUID targetUserId) {
         validateAdmin(adminId);
         User target = userRepository.findById(targetUserId)
@@ -146,7 +146,7 @@ public class AdminService {
     /**
      * Add a new master subject to the system.
      */
-    @CacheEvict(value = {"admin_stats", "all_subjects"}, allEntries = true)
+    @CacheEvict(value = {"admin_stats_v2", "all_subjects"}, allEntries = true)
     public com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject addMasterSubject(UUID actorId, String subjectName, String category) {
         // Allow all active users to contribute subjects
         User actor = userRepository.findById(actorId)
@@ -170,7 +170,7 @@ public class AdminService {
     /**
      * Delete a master subject and all its related data (Admin only).
      */
-    @CacheEvict(value = {"admin_stats", "all_subjects"}, allEntries = true)
+    @CacheEvict(value = {"admin_stats_v2", "all_subjects"}, allEntries = true)
     public void deleteMasterSubject(UUID actorId, Long subjectId) {
         validateAdmin(actorId);
         com.connect.myapp.domain.Subject.entity.CurrentSubject.Subject subject = subjectRepository.findById(subjectId)
@@ -265,6 +265,15 @@ public class AdminService {
                     u.getCreatedAt().getMonth().name().substring(0, 3) + " " + u.getCreatedAt().getYear(), 
                     Collectors.counting()));
         stats.put("monthlyGrowth", monthlyGrowth != null ? monthlyGrowth : new HashMap<>());
+
+        // Registration Growth (Daily - Last 14 days)
+        java.time.LocalDate fourteenDaysAgo = java.time.LocalDate.now().minusDays(14);
+        Map<String, Long> dailyGrowth = allUsers.stream()
+                .filter(u -> u.getCreatedAt() != null && u.getCreatedAt().toLocalDate().isAfter(fourteenDaysAgo))
+                .collect(Collectors.groupingBy(u -> 
+                    u.getCreatedAt().toLocalDate().toString(), // ISO-8601 YYYY-MM-DD
+                    Collectors.counting()));
+        stats.put("dailyGrowth", dailyGrowth != null ? dailyGrowth : new HashMap<>());
 
         return stats;
     }
