@@ -1,0 +1,27 @@
+services:
+  backend:
+    build:
+      context: ./myapp
+      dockerfile: Dockerfile
+    container_name: bsconnect-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://ep-wild-silence-amk4ynwy-pooler.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require
+      - SPRING_DATASOURCE_USERNAME=neondb_owner
+      - SPRING_DATASOURCE_PASSWORD=npg_afvJ6R5zjoKd
+    volumes:
+      - ./uploads:/app/uploads
+      - ./firebase-service-account.json:/app/firebase-service-account.json
+    depends_on:
+      - redis
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: bsconnect-redis
+    ports:
+      - "6379:6379"
+    restart: always

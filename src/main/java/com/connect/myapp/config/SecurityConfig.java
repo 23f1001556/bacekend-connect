@@ -134,6 +134,29 @@ public class SecurityConfig {
                 }
             }
 
+            // Set a persistent fallback cookie for session restoration
+            if (userRepository.findByEmail(email).isPresent()) {
+                String userId = userRepository.findByEmail(email).get().getId().toString();
+                jakarta.servlet.http.Cookie fallbackCookie = new jakarta.servlet.http.Cookie("fallback_user_id", userId);
+                fallbackCookie.setPath("/");
+                fallbackCookie.setMaxAge(604800); // 7 days
+                fallbackCookie.setHttpOnly(false); // Accessible by frontend
+                fallbackCookie.setSecure(true);
+                fallbackCookie.setAttribute("SameSite", "Lax");
+                
+                // Set domain to .bsconnect.app for cross-subdomain support
+                if (primaryOrigin.contains("bsconnect.app")) {
+                    fallbackCookie.setDomain(".bsconnect.app");
+                    System.out.println(">>> [SecurityConfig] Setting fallback cookie domain to .bsconnect.app");
+                } else {
+                    System.out.println(">>> [SecurityConfig] Skipping domain attribute for origin: " + primaryOrigin);
+                }
+                
+                response.addCookie(fallbackCookie);
+                System.out.println(">>> [SecurityConfig] Fallback cookie added for user: " + userId);
+            }
+
+            System.out.println(">>> [SecurityConfig] Redirecting to: " + primaryOrigin + targetUrl);
             response.sendRedirect(primaryOrigin + targetUrl);
         };
     }
