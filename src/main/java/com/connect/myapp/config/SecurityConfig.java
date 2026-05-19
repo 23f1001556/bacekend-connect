@@ -144,10 +144,10 @@ public class SecurityConfig {
                 fallbackCookie.setSecure(true);
                 fallbackCookie.setAttribute("SameSite", "Lax");
                 
-                // Set domain to .bsconnect.app for cross-subdomain support
+                // Set domain to bsconnect.app for cross-subdomain support
                 if (primaryOrigin.contains("bsconnect.app")) {
-                    fallbackCookie.setDomain(".bsconnect.app");
-                    System.out.println(">>> [SecurityConfig] Setting fallback cookie domain to .bsconnect.app");
+                    fallbackCookie.setDomain("bsconnect.app");
+                    System.out.println(">>> [SecurityConfig] Setting fallback cookie domain to bsconnect.app");
                 } else {
                     System.out.println(">>> [SecurityConfig] Skipping domain attribute for origin: " + primaryOrigin);
                 }

@@ -12,7 +12,8 @@ import org.springframework.util.StringUtils;
 import java.util.Base64;
 
 @Component
-public class HttpCookieOAuth2AuthorizationRequestRepository implements AuthorizationRequestRepository<OAuth2AuthorizationRequest> {
+public class HttpCookieOAuth2AuthorizationRequestRepository
+        implements AuthorizationRequestRepository<OAuth2AuthorizationRequest> {
     public static final String OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME = "oauth2_auth_request";
     private static final int COOKIE_EXPIRE_SECONDS = 180;
 
@@ -24,17 +25,20 @@ public class HttpCookieOAuth2AuthorizationRequestRepository implements Authoriza
     }
 
     @Override
-    public void saveAuthorizationRequest(OAuth2AuthorizationRequest authorizationRequest, HttpServletRequest request, HttpServletResponse response) {
+    public void saveAuthorizationRequest(OAuth2AuthorizationRequest authorizationRequest, HttpServletRequest request,
+            HttpServletResponse response) {
         if (authorizationRequest == null) {
             deleteCookie(request, response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
             return;
         }
 
-        addCookie(response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME, serialize(authorizationRequest), COOKIE_EXPIRE_SECONDS);
+        addCookie(request, response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME, serialize(authorizationRequest),
+                COOKIE_EXPIRE_SECONDS);
     }
 
     @Override
-    public OAuth2AuthorizationRequest removeAuthorizationRequest(HttpServletRequest request, HttpServletResponse response) {
+    public OAuth2AuthorizationRequest removeAuthorizationRequest(HttpServletRequest request,
+            HttpServletResponse response) {
         OAuth2AuthorizationRequest authRequest = this.loadAuthorizationRequest(request);
         deleteCookie(request, response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
         return authRequest;
@@ -52,12 +56,24 @@ public class HttpCookieOAuth2AuthorizationRequestRepository implements Authoriza
         return java.util.Optional.empty();
     }
 
-    private void addCookie(HttpServletResponse response, String name, String value, int maxAge) {
+    private void addCookie(HttpServletRequest request, HttpServletResponse response, String name, String value, int maxAge) {
         Cookie cookie = new Cookie(name, value);
         cookie.setPath("/");
         cookie.setHttpOnly(true);
         cookie.setMaxAge(maxAge);
-        cookie.setSecure(false); // Set to true if using HTTPS
+        
+        // Dynamically resolve secure context (support direct SSL and reverse-proxied HTTPS)
+        boolean isSecure = request.isSecure() || 
+                           "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
+        cookie.setSecure(isSecure);
+
+        // Enable cross-subdomain compatibility for OAuth redirection flow
+        String serverName = request.getServerName();
+        if (serverName.contains("bsconnect.app")) {
+            cookie.setDomain("bsconnect.app");
+            System.out.println(">>> [OAuthRepo] Set cookie domain to bsconnect.app");
+        }
+        
         response.addCookie(cookie);
     }
 
@@ -69,6 +85,16 @@ public class HttpCookieOAuth2AuthorizationRequestRepository implements Authoriza
                     cookie.setValue("");
                     cookie.setPath("/");
                     cookie.setMaxAge(0);
+                    
+                    boolean isSecure = request.isSecure() || 
+                                       "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
+                    cookie.setSecure(isSecure);
+                    
+                    String serverName = request.getServerName();
+                    if (serverName.contains("bsconnect.app")) {
+                        cookie.setDomain("bsconnect.app");
+                    }
+                    
                     response.addCookie(cookie);
                 }
             }

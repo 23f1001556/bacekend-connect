@@ -37,10 +37,22 @@ public class AdminController {
         this.resourceService = resourceService;
     }
 
-    private UUID getAdminId(OAuth2User principal) {
-        if (principal == null)
-            return null;
-        return adminService.getAdminIdByEmail(principal.getAttribute("email"));
+    private UUID getAdminId(OAuth2User principal, String headerUserIdStr) {
+        if (principal != null) {
+            return adminService.getAdminIdByEmail(principal.getAttribute("email"));
+        }
+        if (headerUserIdStr != null && !headerUserIdStr.isBlank() && !"null".equalsIgnoreCase(headerUserIdStr) && !"undefined".equalsIgnoreCase(headerUserIdStr)) {
+            try {
+                UUID headerUserId = UUID.fromString(headerUserIdStr);
+                com.connect.myapp.domain.Users.entity.User user = adminService.getUserById(headerUserId);
+                if (user != null && user.getRole() == com.connect.myapp.domain.Users.entity.enums.UserRole.ADMIN) {
+                    return headerUserId;
+                }
+            } catch (IllegalArgumentException e) {
+                System.err.println(">>> [AdminController] Invalid UUID format in X-User-Id header: " + headerUserIdStr);
+            }
+        }
+        return null;
     }
 
     /**
@@ -50,12 +62,13 @@ public class AdminController {
     @GetMapping("/users")
     public ResponseEntity<org.springframework.data.domain.Page<UserAdminDTO>> getPaginatedUsers(
             @AuthenticationPrincipal OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UserRole role,
             @RequestParam(required = false) UserStatus status,
             @RequestParam(required = false) String state,
             @org.springframework.data.web.PageableDefault(size = 50, sort = "createdAt", direction = org.springframework.data.domain.Sort.Direction.DESC) org.springframework.data.domain.Pageable pageable) {
-        UUID adminId = getAdminId(principal);
+        UUID adminId = getAdminId(principal, headerUserIdStr);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         
@@ -69,9 +82,10 @@ public class AdminController {
     @PutMapping("/users/{targetUserId}/role")
     public ResponseEntity<Void> updateUserRole(
             @AuthenticationPrincipal OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr,
             @PathVariable UUID targetUserId,
             @RequestParam UserRole role) {
-        UUID adminId = getAdminId(principal);
+        UUID adminId = getAdminId(principal, headerUserIdStr);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
@@ -82,9 +96,10 @@ public class AdminController {
     @PutMapping("/users/{targetUserId}/status")
     public ResponseEntity<Void> updateUserStatus(
             @AuthenticationPrincipal OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr,
             @PathVariable UUID targetUserId,
             @RequestParam UserStatus status) {
-        UUID adminId = getAdminId(principal);
+        UUID adminId = getAdminId(principal, headerUserIdStr);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
@@ -95,8 +110,9 @@ public class AdminController {
     @DeleteMapping("/users/{targetUserId}")
     public ResponseEntity<Void> softDeleteUser(
             @AuthenticationPrincipal OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr,
             @PathVariable UUID targetUserId) {
-        UUID adminId = getAdminId(principal);
+        UUID adminId = getAdminId(principal, headerUserIdStr);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
@@ -107,8 +123,9 @@ public class AdminController {
     @PostMapping("/announcements")
     public ResponseEntity<Announcement> createAnnouncement(
             @AuthenticationPrincipal OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr,
             @RequestBody AnnouncementDTO dto) {
-        UUID adminId = getAdminId(principal);
+        UUID adminId = getAdminId(principal, headerUserIdStr);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
@@ -119,8 +136,10 @@ public class AdminController {
      * Get system statistics.
      */
     @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getStats(@AuthenticationPrincipal OAuth2User principal) {
-        UUID adminId = getAdminId(principal);
+    public ResponseEntity<Map<String, Object>> getStats(
+            @AuthenticationPrincipal OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr) {
+        UUID adminId = getAdminId(principal, headerUserIdStr);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
@@ -188,8 +207,10 @@ public class AdminController {
      * Get all resources pending moderation review.
      */
     @GetMapping("/moderation/pending")
-    public ResponseEntity<List<SubjectResourceDTO>> getPendingModeration(@AuthenticationPrincipal OAuth2User principal) {
-        UUID adminId = getAdminId(principal);
+    public ResponseEntity<List<SubjectResourceDTO>> getPendingModeration(
+            @AuthenticationPrincipal OAuth2User principal,
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserIdStr) {
+        UUID adminId = getAdminId(principal, headerUserIdStr);
         if (adminId == null)
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             
