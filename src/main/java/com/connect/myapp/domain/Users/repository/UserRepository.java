@@ -64,4 +64,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             @org.springframework.data.repository.query.Param("status") com.connect.myapp.domain.Users.entity.enums.UserStatus status,
             @org.springframework.data.repository.query.Param("state") String state,
             org.springframework.data.domain.Pageable pageable);
+
+        interface UserStatProjection {
+            boolean isProfessional();
+            com.connect.myapp.domain.Users.entity.enums.AcademicLevel getAcademicLevel();
+            String getState();
+            java.time.LocalDateTime getCreatedAt();
+            java.time.LocalDateTime getLastActive();
+        }
+
+        @org.springframework.data.jpa.repository.Query("SELECT u.isProfessional as isProfessional, u.academicLevel as academicLevel, u.state as state, u.createdAt as createdAt, u.lastActive as lastActive FROM User u")
+        List<UserStatProjection> findAllUserStats();
 }

@@ -227,23 +227,23 @@ public class AdminService {
         validateAdmin(adminId);
 
         Map<String, Object> stats = new HashMap<>();
-        List<User> allUsers = userRepository.findAll(); // We'll use a lean list for now to restore chart data
-
-        // Fast counts
-        long totalUsers = allUsers.size();
+        
+        // Fast counts using built-in repository methods
+        long totalUsers = userRepository.count();
         stats.put("totalUsers", totalUsers);
         
         // Count Online Users (last 5 minutes)
         java.time.LocalDateTime fiveMinutesAgo = java.time.LocalDateTime.now().minusMinutes(5);
-        long onlineUsers = allUsers.stream()
-                .filter(u -> u.getLastActive() != null && u.getLastActive().isAfter(fiveMinutesAgo))
-                .count();
+        long onlineUsers = userRepository.countByLastActiveAfter(fiveMinutesAgo);
         stats.put("onlineUsers", onlineUsers);
 
         // Professional vs Normal
-        long professionalCount = allUsers.stream().filter(User::isProfessional).count();
+        long professionalCount = userRepository.countByIsProfessional(true);
         stats.put("professionalCount", professionalCount);
         stats.put("normalCount", totalUsers - professionalCount);
+
+        // Fetch lightweight projection for breakdowns instead of entire User entities
+        List<UserRepository.UserStatProjection> allUsers = userRepository.findAllUserStats();
 
         // RESTORED BREAKDOWNS FOR CHARTS
         // Count by Academic Level
@@ -255,7 +255,7 @@ public class AdminService {
         // Count by State
         Map<String, Long> stateStats = allUsers.stream()
                 .filter(u -> u.getState() != null && !u.getState().isEmpty())
-                .collect(Collectors.groupingBy(User::getState, Collectors.counting()));
+                .collect(Collectors.groupingBy(UserRepository.UserStatProjection::getState, Collectors.counting()));
         stats.put("stateBreakdown", stateStats != null ? stateStats : new HashMap<>());
 
         // Registration Growth (Monthly)
