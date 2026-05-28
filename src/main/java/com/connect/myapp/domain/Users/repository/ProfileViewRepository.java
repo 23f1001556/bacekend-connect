@@ -10,6 +10,7 @@ import java.util.UUID;
 
 @Repository
 public interface ProfileViewRepository extends JpaRepository<ProfileView, UUID> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"viewer"})
     List<ProfileView> findByViewedAndSeenFalseOrderByViewTimeDesc(User viewed);
     
     Optional<ProfileView> findByViewerAndViewed(User viewer, User viewed);

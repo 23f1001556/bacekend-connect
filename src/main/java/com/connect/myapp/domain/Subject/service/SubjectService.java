@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class SubjectService {
 
     private final SubjectRepository subjectRepository;
@@ -40,6 +40,7 @@ public class SubjectService {
      * Bulk enroll a user in multiple subjects by names.
      */
     @org.springframework.cache.annotation.CacheEvict(value = "all_subjects", allEntries = true)
+    @Transactional
     public void enrollUserInSubjects(User user, java.util.Set<String> subjectNames) {
         if (subjectNames == null || subjectNames.isEmpty())
             return;
@@ -82,6 +83,7 @@ public class SubjectService {
      * Synchronize a user's subjects with a new set.
      * This will remove subjects not in the new set and add missing ones.
      */
+    @Transactional
     public void syncUserSubjects(User user, java.util.Set<String> subjectCodes) {
         if (subjectCodes == null) subjectCodes = new java.util.HashSet<>();
         
@@ -116,6 +118,7 @@ public class SubjectService {
      * Assign a subject to a user by the AllSubject enum.
      */
     @org.springframework.cache.annotation.CacheEvict(value = "all_subjects", allEntries = true)
+    @Transactional
     public UserSubject enrollUserInSubject(UUID userId, String subjectName) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -151,6 +154,7 @@ public class SubjectService {
      * This is useful for initial setup.
      */
     @org.springframework.cache.annotation.CacheEvict(value = "all_subjects", allEntries = true)
+    @Transactional
     public void seedSubjects() {
         for (AllSubject subjectEnum : AllSubject.values()) {
             String name = subjectEnum.name();

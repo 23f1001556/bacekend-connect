@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class SubjectResourceService {
 
     private final SubjectResourceRepository resourceRepository;
@@ -41,6 +41,7 @@ public class SubjectResourceService {
         this.userRepository = userRepository;
     }
 
+    @Transactional
     public SubjectResourceDTO createResource(UUID userId, String subjectName, SubjectResourceDTO dto) {
         User author = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + userId));
@@ -75,6 +76,7 @@ public class SubjectResourceService {
         return mapToDTO(saved, userId);
     }
 
+    @Transactional
     public void reclaimOrphanedResources(User user) {
         List<SubjectResource> orphaned = resourceRepository.findAllByAuthorIsNullAndAuthorEmail(user.getEmail());
         if (!orphaned.isEmpty()) {
@@ -85,6 +87,7 @@ public class SubjectResourceService {
         }
     }
 
+    @Transactional
     public SubjectResourceDTO updateResource(UUID requesterId, Long resourceId, SubjectResourceDTO dto) {
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -105,6 +108,7 @@ public class SubjectResourceService {
         return mapToDTO(resourceRepository.save(resource), requesterId);
     }
 
+    @Transactional
     public void deleteResource(UUID requesterId, Long resourceId) {
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -127,6 +131,7 @@ public class SubjectResourceService {
         }
     }
 
+    @Transactional
     public void restoreResource(UUID requesterId, Long resourceId) {
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -142,6 +147,7 @@ public class SubjectResourceService {
         resourceRepository.save(resource);
     }
 
+    @Transactional
     public void acceptDelete(UUID requesterId, Long resourceId) {
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -224,6 +230,7 @@ public class SubjectResourceService {
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
     }
 
+    @Transactional
     public void vote(UUID userId, Long resourceId, int voteValue) {
         if (voteValue != 1 && voteValue != -1) {
             throw new RuntimeException("Invalid vote value");
@@ -269,6 +276,7 @@ public class SubjectResourceService {
         resourceRepository.save(resource);
     }
 
+    @Transactional
     public void togglePin(UUID requesterId, Long resourceId) {
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new RuntimeException("User not found"));

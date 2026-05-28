@@ -9,7 +9,6 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
  * Explicit configuration for Spring Session cookies to ensure persistence.
  */
 @Configuration
-@org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession
 public class SessionConfig {
 
     @org.springframework.beans.factory.annotation.Value("${server.servlet.session.cookie.secure:false}")

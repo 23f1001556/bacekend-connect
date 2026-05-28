@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class AnnouncementService {
 
     private final AnnouncementRepository announcementRepository;
@@ -120,6 +120,7 @@ public class AnnouncementService {
 
     @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
             "announcement_stats", "announcement_comments" }, allEntries = true)
+    @Transactional
     public AnnouncementDTO createAnnouncement(UUID authorId, AnnouncementDTO dto) {
         User author = validateUserExists(authorId);
 
@@ -145,6 +146,7 @@ public class AnnouncementService {
         return mapToDTO(saved, authorId, false);
     }
 
+    @Transactional
     public void reclaimOrphanedPosts(User user) {
         List<Announcement> orphaned = announcementRepository.findAllByAuthorIsNullAndAuthorEmail(user.getEmail());
         if (!orphaned.isEmpty()) {
@@ -157,6 +159,7 @@ public class AnnouncementService {
 
     @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
             "announcement_stats" }, allEntries = true)
+    @Transactional
     public AnnouncementDTO updateAnnouncement(UUID userId, UUID announcementId, AnnouncementDTO dto) {
         User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
@@ -188,6 +191,7 @@ public class AnnouncementService {
 
     @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
             "announcement_stats", "announcement_comments" }, allEntries = true)
+    @Transactional
     public void deleteAnnouncement(UUID userId, UUID announcementId) {
         User user = validateUserExists(userId);
         Announcement ann = announcementRepository.findById(announcementId)
@@ -205,6 +209,7 @@ public class AnnouncementService {
 
     @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2",
             "announcement_stats", "announcement_comments" }, allEntries = true)
+    @Transactional
     public void cleanupAnnouncements(UUID userId, String olderThan) {
         validateAdmin(userId);
 
@@ -233,6 +238,7 @@ public class AnnouncementService {
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2", "announcement_comments" }, allEntries = true)
+    @Transactional
     public void toggleLike(UUID userId, UUID announcementId) {
         User user = validateUserExists(userId);
         Announcement announcement = announcementRepository.findById(announcementId)
@@ -277,6 +283,7 @@ public class AnnouncementService {
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = { "announcement_feed_v2", "announcement_comments" }, allEntries = true)
+    @Transactional
     public com.connect.myapp.domain.Announcements.dto.AnnouncementCommentDTO addComment(UUID userId,
             UUID announcementId, String content) {
         User user = validateUserExists(userId);
@@ -319,6 +326,7 @@ public class AnnouncementService {
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = "announcement_feed_v2", allEntries = true)
+    @Transactional
     public void deleteComment(UUID userId, UUID commentId) {
         com.connect.myapp.domain.Announcements.entity.AnnouncementComment comment = commentRepository
                 .findById(commentId)

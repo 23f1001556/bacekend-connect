@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class UserService {
 
     private static final Map<String, String> SKILL_ICONS;
@@ -156,6 +156,7 @@ public class UserService {
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = {"admin_users", "admin_stats_v2"}, allEntries = true)
+    @Transactional
     public User registerUser(UserRegistrationDTO registrationDTO) {
         String email = registrationDTO.getEmail();
 
@@ -246,6 +247,7 @@ public class UserService {
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = {"admin_users", "admin_stats_v2"}, allEntries = true)
+    @Transactional
     public User autoRegisterAdmin(String email, String firstName, String lastName, String providerId, String picUrl) {
         String collegeId = email.split("@")[0];
         User admin = User.builder()
@@ -515,10 +517,12 @@ public class UserService {
         return userRepository.existsByEmail(email);
     }
 
+    @Transactional
     public User saveRawUser(User user) {
         return userRepository.save(user);
     }
 
+    @Transactional
     public void deleteOwnAccount(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -527,6 +531,7 @@ public class UserService {
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = {"admin_users", "admin_stats_v2"}, allEntries = true)
+    @Transactional
     public void adminDeleteUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
